@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from "react-router-dom";
+import { HowItsBuilt } from "./pages/HowItsBuilt.tsx";
 import { PublicHome } from "./pages/PublicHome.tsx";
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
@@ -25,15 +26,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<PublicHome />} />
-      <Route
-        path="/how-its-built"
-        element={
-          <ComingSoonPage
-            title="How it's built"
-            description="Architecture diagram, repeatable evaluation report, and local setup instructions will be added in Prompt 7."
-          />
-        }
-      />
+      <Route path="/how-its-built" element={<HowItsBuilt />} />
       <Route
         path="/demo/*"
         element={
