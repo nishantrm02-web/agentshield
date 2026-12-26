@@ -147,10 +147,10 @@
   --as-on-sage-ink: #1b201c;
   --as-grain-dot: rgba(230, 235, 230, 0.03);
 
-  /* Public editorial surface tokens */
-  --pub-hero-canvas: #0b0e0c;
-  --pub-hero-scrim: rgba(0, 0, 0, 0.62);
-  --pub-hero-pill-bg: rgba(11, 14, 12, 0.92);
+  /* Public editorial surface tokens (hero video & scrim intentionally unchanged in both modes) */
+  --pub-hero-canvas: #101410;
+  --pub-hero-scrim: rgba(0, 0, 0, 0.50);
+  --pub-hero-pill-bg: rgba(16, 20, 16, 0.90);
   --pub-hero-eyebrow: #c3d0b5;
   --pub-hero-accent: #d1d9bf;
   --pub-cta-bg: #aab99a;
