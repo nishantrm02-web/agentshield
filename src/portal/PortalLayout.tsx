@@ -19,6 +19,7 @@ import { Brand } from "../components/Brand.tsx";
 import { GlobalSearchDialog } from "../components/GlobalSearchDialog.tsx";
 import { PageHeading, Panel } from "../components/PortalPrimitives.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
+import { Arena } from "../pages/Arena.tsx";
 import { Overview } from "../pages/Overview.tsx";
 import { SecurityAnalysis } from "../pages/SecurityAnalysis.tsx";
 import { PortalDataProvider, usePortalData } from "./PortalDataContext.tsx";
@@ -349,16 +350,7 @@ function PortalShell() {
           <Routes>
             <Route index element={<Overview />} />
             <Route path="analysis" element={<SecurityAnalysis />} />
-            <Route
-              path="arena"
-              element={
-                <PortalPlaceholder
-                  eyebrow="Monitor · Arena"
-                  title="Attack vs Defence"
-                  description="Side-by-side comparison arena will be added in Prompt 9."
-                />
-              }
-            />
+            <Route path="arena" element={<Arena />} />
             <Route
               path="audit-logs"
               element={
