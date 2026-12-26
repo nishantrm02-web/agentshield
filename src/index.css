@@ -651,6 +651,58 @@ body {
 }
 
 /* ==========================================================================
+   First-Visit Demo Tour Overlay
+   ========================================================================== */
+.demo-tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: auto;
+}
+
+.demo-tour-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--as-dialog-backdrop);
+  backdrop-filter: blur(2px);
+}
+
+.demo-tour-spotlight {
+  position: fixed;
+  border-radius: 0.95rem;
+  border: 2px solid var(--as-sage);
+  box-shadow:
+    0 0 0 9999px rgba(10, 14, 11, 0.36),
+    0 0 0 4px rgba(169, 184, 154, 0.28);
+  pointer-events: none;
+  transition: top 180ms ease, left 180ms ease, width 180ms ease, height 180ms ease;
+}
+
+.demo-tour-card {
+  position: fixed;
+  z-index: 910;
+  width: min(24.5rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border-radius: 1.25rem;
+  border: 1px solid var(--as-border);
+  background-color: var(--as-offwhite);
+  color: var(--as-ink);
+  padding: 1.25rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.34);
+  animation: portalEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.demo-tour-card-mobile {
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  width: auto;
+  max-height: min(76dvh, 26rem);
+  padding: 1.125rem;
+}
+
+/* ==========================================================================
    Reduced Motion
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {

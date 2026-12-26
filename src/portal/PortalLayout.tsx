@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronDown,
   Command,
+  Compass,
   HelpCircle,
   LayoutDashboard,
   Menu,
@@ -16,6 +17,11 @@ import {
 } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Brand } from "../components/Brand.tsx";
+import {
+  DemoTour,
+  hasSeenDemoTour,
+  markDemoTourSeen,
+} from "../components/DemoTour.tsx";
 import { GlobalSearchDialog } from "../components/GlobalSearchDialog.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { Arena } from "../pages/Arena.tsx";
@@ -33,6 +39,7 @@ interface NavItem {
   end?: boolean;
   icon: ReactNode;
   showCount?: boolean;
+  tourId?: string;
 }
 
 const MONITOR_NAV: NavItem[] = [
@@ -41,11 +48,13 @@ const MONITOR_NAV: NavItem[] = [
     to: "/demo",
     end: true,
     icon: <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    tourId: "nav-overview",
   },
   {
     label: "Attack vs Defence",
     to: "/demo/arena",
     icon: <Swords className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    tourId: "nav-arena",
   },
   {
     label: "Security Analysis",
@@ -57,11 +66,13 @@ const MONITOR_NAV: NavItem[] = [
     to: "/demo/audit-logs",
     icon: <ScrollText className="h-4 w-4 shrink-0" aria-hidden="true" />,
     showCount: true,
+    tourId: "nav-audit-logs",
   },
   {
     label: "Permission Checker",
     to: "/demo/permission-checker",
     icon: <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    tourId: "nav-permission-checker",
   },
 ];
 
@@ -94,8 +105,22 @@ function PortalShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState<boolean>(() => !hasSeenDemoTour());
+  const [tourStep, setTourStep] = useState<number>(0);
 
   const currentLabel = pageLabelForPath(location.pathname);
+
+  const openReplayTour = () => {
+    setSidebarOpen(false);
+    setSearchOpen(false);
+    setTourStep(0);
+    setTourOpen(true);
+  };
+
+  const closeTour = () => {
+    markDemoTourSeen();
+    setTourOpen(false);
+  };
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -128,6 +153,7 @@ function PortalShell() {
             <NavLink
               to={item.to}
               end={item.end}
+              data-tour={item.tourId}
               className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors"
               style={({ isActive }) => ({
                 backgroundColor: isActive ? "var(--as-sage)" : "transparent",
@@ -233,6 +259,22 @@ function PortalShell() {
 
           {renderNavGroup("Monitor", MONITOR_NAV)}
           {renderNavGroup("Explore", EXPLORE_NAV)}
+
+          <div>
+            <button
+              type="button"
+              onClick={openReplayTour}
+              className="flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+              style={{
+                borderColor: "rgba(213, 219, 192, 0.2)",
+                backgroundColor: "rgba(213, 219, 192, 0.06)",
+                color: "var(--as-pale-sage)",
+              }}
+            >
+              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">Replay tour</span>
+            </button>
+          </div>
         </div>
 
         {/* Bottom Profile Disclosure */}
@@ -309,7 +351,24 @@ function PortalShell() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <ThemeToggle tone="dark" />
+            <button
+              type="button"
+              onClick={openReplayTour}
+              aria-label="Replay tour"
+              title="Replay tour"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors sm:px-3"
+              style={{
+                borderColor: "rgba(213, 219, 192, 0.24)",
+                color: "var(--as-pale-sage)",
+                backgroundColor: "transparent",
+              }}
+            >
+              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline">Replay tour</span>
+            </button>
+            <div data-tour="theme-toggle">
+              <ThemeToggle tone="dark" />
+            </div>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -343,6 +402,12 @@ function PortalShell() {
       </div>
 
       {searchOpen ? <GlobalSearchDialog onClose={() => setSearchOpen(false)} /> : null}
+      <DemoTour
+        open={tourOpen}
+        stepIndex={tourStep}
+        onStepChange={setTourStep}
+        onClose={closeTour}
+      />
     </div>
   );
 }

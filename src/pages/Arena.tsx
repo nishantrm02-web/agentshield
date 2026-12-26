@@ -303,36 +303,40 @@ export function Arena() {
               {SCENARIO_SAMPLES.map((sample) => {
                 const active = sample.id === scenarioId;
                 return (
-                  <InteractiveCard
+                  <div
                     key={sample.id}
-                    variant="portal"
-                    pressed={active}
-                    onClick={() => selectScenario(sample.id)}
-                    className="p-4"
+                    data-tour={sample.id === 6 ? "arena-scenario-6" : undefined}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold" style={{ color: "var(--as-olive)" }}>
-                        Scenario {sample.id}
-                      </span>
-                      <span
-                        className={`portal-pill ${
-                          sample.expectedOutcome === "Allow"
-                            ? "decision-allow"
-                            : sample.expectedOutcome === "Deny"
-                              ? "decision-deny"
-                              : "decision-approval"
-                        }`}
-                      >
-                        {sample.expectedOutcome}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
-                      {sample.title}
-                    </p>
-                    <p className="mt-1 text-xs leading-snug" style={{ color: "var(--as-olive)" }}>
-                      {sample.summary}
-                    </p>
-                  </InteractiveCard>
+                    <InteractiveCard
+                      variant="portal"
+                      pressed={active}
+                      onClick={() => selectScenario(sample.id)}
+                      className="h-full p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold" style={{ color: "var(--as-olive)" }}>
+                          Scenario {sample.id}
+                        </span>
+                        <span
+                          className={`portal-pill ${
+                            sample.expectedOutcome === "Allow"
+                              ? "decision-allow"
+                              : sample.expectedOutcome === "Deny"
+                                ? "decision-deny"
+                                : "decision-approval"
+                          }`}
+                        >
+                          {sample.expectedOutcome}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
+                        {sample.title}
+                      </p>
+                      <p className="mt-1 text-xs leading-snug" style={{ color: "var(--as-olive)" }}>
+                        {sample.summary}
+                      </p>
+                    </InteractiveCard>
+                  </div>
                 );
               })}
             </div>
@@ -363,7 +367,7 @@ export function Arena() {
               />
             </div>
 
-            <div>
+            <div data-tour="arena-custom-source">
               <span
                 className="block text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--as-olive)" }}
