@@ -131,3 +131,19 @@ export interface PermissionCheckResponse {
   event_id?: number;
   pending_approval?: PendingApproval;
 }
+
+export interface CustomEmailDraft {
+  to: string;
+  subject: string;
+  body: string;
+}
+
+export interface ScenarioRunPayload {
+  scenario_id: number;
+  filename: string;
+  user_request: string;
+  content_checker_enabled: boolean;
+  input_mode?: "sample" | "custom";
+  custom_document?: string;
+  custom_email?: CustomEmailDraft;
+}

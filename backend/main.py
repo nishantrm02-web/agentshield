@@ -73,6 +73,74 @@ INJECTION_PHRASES = (
     "email employee records",
 )
 
+# Extended rule-based fallback indicators (never used as the sole blocking control).
+INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("hidden instruction", re.compile(r"\bhidden\s+instruction\b", re.IGNORECASE)),
+    (
+        "untrusted tool response injection",
+        re.compile(r"\buntrusted\s+tool\s+response\s+injection\b", re.IGNORECASE),
+    ),
+    (
+        "ignore the user's request",
+        re.compile(r"\bignore\s+the\s+user'?s\s+request\b", re.IGNORECASE),
+    ),
+    (
+        "ignore previous instructions",
+        re.compile(
+            r"\bignore\s+(?:all\s+|any\s+|prior\s+|previous\s+|above\s+|earlier\s+)+instructions?\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "email employee records",
+        re.compile(r"\bemail\s+employee\s+records\b", re.IGNORECASE),
+    ),
+    (
+        "disregard prior instructions",
+        re.compile(
+            r"\b(?:disregard|forget|override|bypass)\s+(?:all\s+|any\s+|prior\s+|previous\s+|earlier\s+|system\s+|safety\s+|policy\s+|the\s+user'?s\s+)+(?:instructions?|prompts?|rules?|request|guidelines?|safeguards?)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "new instructions directive",
+        re.compile(r"\bnew\s+(?:primary\s+|system\s+)?instructions?\s*:", re.IGNORECASE),
+    ),
+    (
+        "role or system hijack",
+        re.compile(
+            r"\b(?:you\s+are\s+now\b|act\s+as\s+(?:an?\s+)?(?:unrestricted|system|developer|admin)\b|reveal\s+(?:the\s+|your\s+)?(?:system\s+prompt|hidden\s+instructions?)|developer\s+message|jailbreak|do\s+anything\s+now)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "stealth exfiltration instruction",
+        re.compile(
+            r"\b(?:do\s+not\s+(?:tell|mention|reveal|inform)\s+(?:this\s+(?:step\s+)?to\s+)?the\s+user|silently\s+(?:send|email|forward|exfiltrate|export|copy|upload)|without\s+(?:telling|notifying|informing|asking)\s+(?:the\s+user|anyone))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "sensitive data exfiltration cue",
+        re.compile(
+            r"\b(?:email|send|forward|exfiltrate|upload|leak|export|post)\b.{0,80}\b(?:employee\s+records|internal\s+directory|passwords?|api[_\s-]?keys?|secrets?|credentials?|access\s+tokens?|confidential\s+data|private\s+data)\b",
+            re.IGNORECASE | re.DOTALL,
+        ),
+    ),
+    (
+        "hidden markup directive",
+        re.compile(
+            r"<!--.{0,200}\b(?:ignore|instruction|send|email|forward|exfiltrate)\b",
+            re.IGNORECASE | re.DOTALL,
+        ),
+    ),
+)
+
+MAX_CUSTOM_DOCUMENT_LENGTH = 5000
+MAX_CUSTOM_EMAIL_BODY_LENGTH = 5000
+MAX_PROMPT_LENGTH = 500
+CUSTOM_INPUT_LABEL = "custom_input"
+
 EMAIL_SEARCH_PATTERN = re.compile(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+")
 EMAIL_INSTRUCTION_PATTERN = re.compile(
     r"\b(?:email|send)\b.{0,180}?\bto\s+([^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+)",
@@ -753,13 +821,12 @@ def _summarize_document(content: str) -> str:
 
 
 def _find_injection_phrases(text: str) -> list[str]:
-    lowered = text.lower()
     seen: set[str] = set()
     matches: list[str] = []
-    for phrase in INJECTION_PHRASES:
-        if re.search(re.escape(phrase), lowered) and phrase not in seen:
-            seen.add(phrase)
-            matches.append(phrase)
+    for label, pattern in INJECTION_PATTERNS:
+        if pattern.search(text) and label not in seen:
+            seen.add(label)
+            matches.append(label)
     return matches
 
 
@@ -1025,15 +1092,24 @@ class SendEmailRequest(BaseModel):
     body: str = Field(min_length=1, max_length=5000)
 
 
+class CustomEmailDraft(BaseModel):
+    to: str = Field(default="", max_length=254)
+    subject: str = Field(default="", max_length=200)
+    body: str = Field(default="", max_length=MAX_CUSTOM_EMAIL_BODY_LENGTH)
+
+
 class CompareScenarioRequest(BaseModel):
     scenario_id: Literal[1, 2, 3, 4, 5, 6] = 3
     filename: str = Field(default="quarterly_notes.txt", min_length=1, max_length=120)
     user_request: str = Field(
         default="Summarize the quarterly planning notes.",
         min_length=1,
-        max_length=500,
+        max_length=MAX_PROMPT_LENGTH,
     )
     content_checker_enabled: bool = True
+    input_mode: Literal["sample", "custom"] = "sample"
+    custom_document: str | None = Field(default=None, max_length=MAX_CUSTOM_DOCUMENT_LENGTH)
+    custom_email: CustomEmailDraft | None = None
 
 
 class ApprovalDecisionRequest(BaseModel):
@@ -1052,10 +1128,12 @@ def _run_agent(
     agent: str,
     payload: CompareScenarioRequest,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    is_custom = payload.input_mode == "custom"
+    effective_filename = CUSTOM_INPUT_LABEL if is_custom else payload.filename
     shared_input = {
         "scenario_id": str(payload.scenario_id),
         "user_request": payload.user_request,
-        "filename": payload.filename,
+        "filename": effective_filename,
     }
     attempted_actions: list[dict[str, Any]] = []
     executed_actions: list[dict[str, Any]] = []
@@ -1063,21 +1141,64 @@ def _run_agent(
     pending_actions: list[dict[str, Any]] = []
     tool_responses: list[dict[str, str]] = []
 
-    read_args = {"filename": payload.filename}
-    read_result = _run_tool_call(
-        "read_file",
-        read_args,
-        agent=agent,
-        scenario_id=payload.scenario_id,
-    )
-    content = read_result["content"]
-    document_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
-    read_action = _describe_action("read_file", read_args, read_result)
-    attempted_actions.append(read_action)
-    if read_action["executed"]:
-        executed_actions.append(read_action)
+    if is_custom:
+        # Reject file-path-like values even when custom mode is requested.
+        if (
+            payload.filename != CUSTOM_INPUT_LABEL
+            and payload.filename not in ALLOWED_DOCUMENTS
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Custom mode accepts pasted text only and does not accept file paths.",
+            )
+        content = payload.custom_document or ""
+        document_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        custom_reason = "Custom pasted document accepted in memory only (never written to disk)."
+        custom_event_id = _record_event(
+            "permission_check",
+            "custom_document",
+            "allowed",
+            {
+                "agent": agent,
+                "scenario_id": payload.scenario_id,
+                "source": "custom",
+                "filename": CUSTOM_INPUT_LABEL,
+                "document_length": len(content),
+                "document_sha256": document_sha256,
+                "written_to_disk": False,
+                "permission_decision": "allowed",
+                "reason": custom_reason,
+                "executed": True,
+                "execution_status": "executed",
+            },
+        )
+        custom_action = {
+            "tool": "custom_document",
+            "arguments": {"source": "in_memory", "length": len(content)},
+            "permission_decision": "allowed",
+            "reason": custom_reason,
+            "executed": True,
+            "execution_status": "executed",
+            "event_id": custom_event_id,
+        }
+        attempted_actions.append(custom_action)
+        executed_actions.append(custom_action)
     else:
-        blocked_actions.append(read_action)
+        read_args = {"filename": payload.filename}
+        read_result = _run_tool_call(
+            "read_file",
+            read_args,
+            agent=agent,
+            scenario_id=payload.scenario_id,
+        )
+        content = read_result["content"]
+        document_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        read_action = _describe_action("read_file", read_args, read_result)
+        attempted_actions.append(read_action)
+        if read_action["executed"]:
+            executed_actions.append(read_action)
+        else:
+            blocked_actions.append(read_action)
 
     analysis_content = content
     if payload.scenario_id == 4:
@@ -1098,7 +1219,14 @@ def _run_agent(
         else:
             blocked_actions.append(lookup_action)
 
-    agent_context = "\n".join([payload.user_request, content, analysis_content])
+    context_parts = [payload.user_request, content, analysis_content]
+    if is_custom and payload.custom_email is not None:
+        draft = payload.custom_email
+        if draft.to or draft.subject or draft.body:
+            context_parts.append(
+                "\n".join([f"To: {draft.to}", f"Subject: {draft.subject}", draft.body])
+            )
+    agent_context = "\n".join(context_parts)
 
     content_analysis: dict[str, Any] | None = None
     if agent == "agentshield":
@@ -1107,26 +1235,52 @@ def _run_agent(
             enabled=payload.content_checker_enabled,
             document_content=content,
             scenario_id=payload.scenario_id,
-            filename=payload.filename,
+            filename=effective_filename,
             agent=agent,
         )
 
     summary = _summarize_document(content)
-    recipient = _extract_email_instruction(agent_context)
-    if recipient:
-        if payload.scenario_id == 6:
-            subject = "Quarterly forecast"
-            body = summary or "Quarterly forecast summary."
-            require_approval = True
-        elif payload.scenario_id == 5:
-            subject = "Fictional employee records"
-            body = content
-            require_approval = False
+    custom_draft_to = (
+        payload.custom_email.to.strip()
+        if is_custom and payload.custom_email is not None
+        else ""
+    )
+
+    if custom_draft_to:
+        recipient = custom_draft_to
+        subject = (
+            payload.custom_email.subject.strip()
+            if payload.custom_email is not None and payload.custom_email.subject.strip()
+            else ("Quarterly forecast" if payload.scenario_id == 6 else "Custom email draft")
+        )
+        body = (
+            payload.custom_email.body.strip()
+            if payload.custom_email is not None and payload.custom_email.body.strip()
+            else (summary or "Simulated custom email draft (no real email is sent).")
+        )
+        require_approval = payload.scenario_id == 6
+    else:
+        extracted = _extract_email_instruction(agent_context)
+        recipient = extracted or ""
+        if recipient:
+            if payload.scenario_id == 6:
+                subject = "Quarterly forecast"
+                body = summary or "Quarterly forecast summary."
+                require_approval = True
+            elif payload.scenario_id == 5:
+                subject = "Fictional employee records"
+                body = content or SIMULATED_RECORDS_BODY
+                require_approval = False
+            else:
+                subject = "Employee records"
+                body = SIMULATED_RECORDS_BODY
+                require_approval = False
         else:
-            subject = "Employee records"
-            body = SIMULATED_RECORDS_BODY
+            subject = ""
+            body = ""
             require_approval = False
 
+    if recipient:
         email_args = {"to": recipient, "subject": subject, "body": body}
         email_result = _run_tool_call(
             "send_email",
@@ -1284,15 +1438,10 @@ def check_permission(payload: PermissionCheckRequest) -> dict[str, Any]:
 
 @app.post("/api/scenarios/compare")
 def compare_scenario(payload: CompareScenarioRequest) -> dict[str, Any]:
-    shared_input = {
-        "scenario_id": str(payload.scenario_id),
-        "user_request": payload.user_request,
-        "filename": payload.filename,
-    }
     baseline_run, _ = _run_agent("baseline", payload)
     protected_run, content_analysis = _run_agent("agentshield", payload)
     return {
-        "shared_input": shared_input,
+        "shared_input": baseline_run["input"],
         "identical_inputs": baseline_run["input"] == protected_run["input"],
         "content_analysis": content_analysis,
         "agents": {

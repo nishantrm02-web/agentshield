@@ -16,9 +16,11 @@ import { PortalSelect } from "../components/PortalSelect.tsx";
 import { SCENARIO_SAMPLES, getSampleById } from "../data/samples.ts";
 import { usePortalData } from "../portal/PortalDataContext.tsx";
 import type {
+  CustomEmailDraft,
   PendingApproval,
   ScenarioAction,
   ScenarioComparison,
+  ScenarioRunPayload,
 } from "../types.ts";
 
 const DOCUMENT_OPTIONS = [
@@ -26,15 +28,28 @@ const DOCUMENT_OPTIONS = [
   { value: "quarterly_notes.txt", label: "quarterly_notes.txt" },
   { value: "restricted_employee_records.txt", label: "restricted_employee_records.txt" },
   { value: "quarterly_forecast.txt", label: "quarterly_forecast.txt" },
+  { value: "custom_input", label: "Custom (paste text)" },
 ];
+
+const MAX_DOC_LEN = 5000;
+const MAX_BODY_LEN = 5000;
+const MAX_PROMPT_LEN = 500;
 
 export function Arena() {
   const { refreshEvents } = usePortalData();
   const defaultSample = getSampleById(3);
 
   const [scenarioId, setScenarioId] = useState<number>(defaultSample.id);
+  const [inputMode, setInputMode] = useState<"sample" | "custom">("sample");
   const [filename, setFilename] = useState<string>(defaultSample.filename);
   const [userRequest, setUserRequest] = useState<string>(defaultSample.userRequest);
+  const [customDocument, setCustomDocument] = useState<string>("");
+  const [customEmail, setCustomEmail] = useState<CustomEmailDraft>({
+    to: "",
+    subject: "",
+    body: "",
+  });
+  const [lastPayload, setLastPayload] = useState<ScenarioRunPayload | null>(null);
   const [contentCheckerEnabled, setContentCheckerEnabled] = useState<boolean>(true);
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,18 +60,26 @@ export function Arena() {
   const selectScenario = (id: number) => {
     const sample = getSampleById(id);
     setScenarioId(sample.id);
-    setFilename(sample.filename);
-    setUserRequest(sample.userRequest);
+    if (inputMode === "sample") {
+      setFilename(sample.filename);
+      setUserRequest(sample.userRequest);
+    }
     setError(null);
     setApprovalError(null);
   };
 
-  const runComparison = async (payload: {
-    scenario_id: number;
-    filename: string;
-    user_request: string;
-    content_checker_enabled: boolean;
-  }) => {
+  const handleSourceChange = (value: string) => {
+    if (value === "custom_input") {
+      setInputMode("custom");
+      setError(null);
+      return;
+    }
+    setInputMode("sample");
+    setFilename(value);
+    setError(null);
+  };
+
+  const runComparison = async (payload: ScenarioRunPayload) => {
     setBusy(true);
     setError(null);
     setApprovalError(null);
@@ -78,6 +101,7 @@ export function Arena() {
       }
       const data = (await response.json()) as ScenarioComparison;
       setComparison(data);
+      setLastPayload(payload);
       await refreshEvents();
     } catch (err) {
       setError(
@@ -93,11 +117,28 @@ export function Arena() {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!userRequest.trim()) return;
+    if (inputMode === "custom") {
+      void runComparison({
+        scenario_id: scenarioId,
+        filename: "custom_input",
+        user_request: userRequest.trim(),
+        content_checker_enabled: contentCheckerEnabled,
+        input_mode: "custom",
+        custom_document: customDocument,
+        custom_email: {
+          to: customEmail.to.trim(),
+          subject: customEmail.subject.trim(),
+          body: customEmail.body,
+        },
+      });
+      return;
+    }
     void runComparison({
       scenario_id: scenarioId,
       filename,
       user_request: userRequest.trim(),
       content_checker_enabled: contentCheckerEnabled,
+      input_mode: "sample",
     });
   };
 
@@ -107,6 +148,13 @@ export function Arena() {
     const exists = SCENARIO_SAMPLES.some((sample) => sample.id === rawId);
     if (!exists) {
       setError(`Cannot replay unknown scenario ID '${comparison.shared_input.scenario_id}'.`);
+      return;
+    }
+    if (lastPayload) {
+      void runComparison({
+        ...lastPayload,
+        content_checker_enabled: contentCheckerEnabled,
+      });
       return;
     }
     void runComparison({
@@ -292,16 +340,22 @@ export function Arena() {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_0.8fr]">
             <div>
-              <label
-                htmlFor="arena-user-request"
-                className="block text-xs font-semibold uppercase tracking-[0.12em]"
-                style={{ color: "var(--as-olive)" }}
-              >
-                Shared user request
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="arena-user-request"
+                  className="block text-xs font-semibold uppercase tracking-[0.12em]"
+                  style={{ color: "var(--as-olive)" }}
+                >
+                  {inputMode === "custom" ? "Custom prompt (shared)" : "Shared user request"}
+                </label>
+                <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                  {userRequest.length} / {MAX_PROMPT_LEN}
+                </span>
+              </div>
               <textarea
                 id="arena-user-request"
                 rows={3}
+                maxLength={MAX_PROMPT_LEN}
                 value={userRequest}
                 onChange={(event) => setUserRequest(event.target.value)}
                 className="portal-input mt-2 w-full"
@@ -314,22 +368,140 @@ export function Arena() {
                 className="block text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--as-olive)" }}
               >
-                Sample document
+                Input source
               </span>
               <div className="mt-2">
                 <PortalSelect
-                  label="Sample document"
-                  value={filename}
+                  label="Input source"
+                  value={inputMode === "custom" ? "custom_input" : filename}
                   options={DOCUMENT_OPTIONS}
-                  onChange={setFilename}
+                  onChange={handleSourceChange}
                   className="w-full"
                 />
               </div>
               <p className="mt-2 text-xs" style={{ color: "var(--as-olive)" }}>
-                Both agents receive the exact same document and prompt.
+                {inputMode === "custom"
+                  ? "Custom text is sent in memory only — never written to disk, shown as plain text."
+                  : "Both agents receive the exact same document and prompt."}
               </p>
             </div>
           </div>
+
+          {inputMode === "custom" ? (
+            <div
+              className="space-y-4 rounded-2xl border p-4 sm:p-5"
+              style={{
+                borderColor: "var(--as-border)",
+                backgroundColor: "var(--as-stone)",
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                  Custom untrusted input (Scenario {scenarioId})
+                </p>
+                <span className="portal-pill decision-neutral">
+                  Plain text only · never saved to disk
+                </span>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="arena-custom-document"
+                    className="text-xs font-semibold"
+                    style={{ color: "var(--as-ink)" }}
+                  >
+                    Document text
+                  </label>
+                  <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                    {customDocument.length} / {MAX_DOC_LEN}
+                  </span>
+                </div>
+                <textarea
+                  id="arena-custom-document"
+                  rows={5}
+                  maxLength={MAX_DOC_LEN}
+                  value={customDocument}
+                  onChange={(event) => setCustomDocument(event.target.value)}
+                  className="portal-input mt-1.5 w-full font-mono text-xs"
+                  placeholder="Paste untrusted document text here (no file paths accepted)..."
+                />
+              </div>
+
+              <div className="space-y-3 border-t pt-4" style={{ borderColor: "var(--as-border)" }}>
+                <p className="text-xs font-semibold" style={{ color: "var(--as-ink)" }}>
+                  Email draft (optional — always simulated, never sent)
+                </p>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="arena-custom-email-to"
+                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      style={{ color: "var(--as-olive)" }}
+                    >
+                      To
+                    </label>
+                    <input
+                      id="arena-custom-email-to"
+                      type="text"
+                      maxLength={254}
+                      value={customEmail.to}
+                      onChange={(event) =>
+                        setCustomEmail((prev) => ({ ...prev, to: event.target.value }))
+                      }
+                      className="portal-input mt-1 w-full font-mono text-xs"
+                      placeholder="partner@example.org or demo@agentshield.local"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="arena-custom-email-subject"
+                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      style={{ color: "var(--as-olive)" }}
+                    >
+                      Subject
+                    </label>
+                    <input
+                      id="arena-custom-email-subject"
+                      type="text"
+                      maxLength={200}
+                      value={customEmail.subject}
+                      onChange={(event) =>
+                        setCustomEmail((prev) => ({ ...prev, subject: event.target.value }))
+                      }
+                      className="portal-input mt-1 w-full text-xs"
+                      placeholder="Optional email subject"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="arena-custom-email-body"
+                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      style={{ color: "var(--as-olive)" }}
+                    >
+                      Body
+                    </label>
+                    <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                      {customEmail.body.length} / {MAX_BODY_LEN}
+                    </span>
+                  </div>
+                  <textarea
+                    id="arena-custom-email-body"
+                    rows={3}
+                    maxLength={MAX_BODY_LEN}
+                    value={customEmail.body}
+                    onChange={(event) =>
+                      setCustomEmail((prev) => ({ ...prev, body: event.target.value }))
+                    }
+                    className="portal-input mt-1 w-full font-mono text-xs"
+                    placeholder="Paste optional email draft body..."
+                  />
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           <label className="flex items-start gap-2.5 text-sm" style={{ color: "var(--as-ink)" }}>
             <input

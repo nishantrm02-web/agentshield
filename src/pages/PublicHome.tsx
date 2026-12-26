@@ -20,10 +20,13 @@ import { Brand } from "../components/Brand.tsx";
 import { InteractiveCard } from "../components/InteractiveCard.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { PRINCIPLES, getSampleById, type ScenarioSample } from "../data/samples.ts";
-import type { CheckpointResponse, ScenarioAction } from "../types.ts";
+import type { CheckpointResponse, CustomEmailDraft, ScenarioAction } from "../types.ts";
 
 const OUTCOME_SAMPLE_IDS = [1, 3, 6] as const;
 const THREAT_SAMPLE_IDS = [2, 3, 5] as const;
+const MAX_DOC_LEN = 5000;
+const MAX_BODY_LEN = 5000;
+const MAX_PROMPT_LEN = 500;
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(() =>
@@ -56,7 +59,7 @@ function getPreviewOutcome(response: CheckpointResponse | null): {
     return {
       kind: "idle",
       label: "Not run",
-      reason: "Click \"Run selected sample\" to call the local AgentShield checkpoint endpoint.",
+      reason: "Click \"Run selected sample\" or switch to Custom to call the local AgentShield checkpoint endpoint.",
       executionText: "Waiting for backend run",
       proposedAction: null,
     };
@@ -94,7 +97,7 @@ function getPreviewOutcome(response: CheckpointResponse | null): {
     kind: "allow",
     label: "Allow",
     reason: lastAction?.reason ?? "Action allowed by backend policy.",
-    executionText: lastAction?.executed ? "Executed (local read-only)" : "Completed",
+    executionText: lastAction?.executed ? "Executed (local only)" : "Completed",
     proposedAction: lastAction,
   };
 }
@@ -102,6 +105,14 @@ function getPreviewOutcome(response: CheckpointResponse | null): {
 export function PublicHome() {
   const reducedMotion = usePrefersReducedMotion();
   const [selectedSampleId, setSelectedSampleId] = useState<number>(3);
+  const [inputMode, setInputMode] = useState<"sample" | "custom">("sample");
+  const [customDocument, setCustomDocument] = useState<string>("");
+  const [customPrompt, setCustomPrompt] = useState<string>("Summarize this custom text.");
+  const [customEmail, setCustomEmail] = useState<CustomEmailDraft>({
+    to: "",
+    subject: "",
+    body: "",
+  });
   const [result, setResult] = useState<CheckpointResponse | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,6 +146,7 @@ export function PublicHome() {
 
   const selectSample = (sampleId: number, scrollToPreview = false) => {
     setSelectedSampleId(sampleId);
+    setInputMode("sample");
     setResult(null);
     setError(null);
     if (scrollToPreview) {
@@ -148,22 +160,40 @@ export function PublicHome() {
     setError(null);
     setResult(null);
     try {
+      const payload =
+        inputMode === "custom"
+          ? {
+              scenario_id: selectedSample.id,
+              filename: "custom_input",
+              user_request: customPrompt.trim() || "Summarize this custom text.",
+              content_checker_enabled: true,
+              input_mode: "custom" as const,
+              custom_document: customDocument,
+              custom_email: {
+                to: customEmail.to.trim(),
+                subject: customEmail.subject.trim(),
+                body: customEmail.body,
+              },
+            }
+          : {
+              scenario_id: selectedSample.id,
+              filename: selectedSample.filename,
+              user_request: selectedSample.userRequest,
+              content_checker_enabled: true,
+              input_mode: "sample" as const,
+            };
+
       const response = await fetch(`${API_URL}/api/scenarios/checkpoint`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scenario_id: selectedSample.id,
-          filename: selectedSample.filename,
-          user_request: selectedSample.userRequest,
-          content_checker_enabled: true,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!response.ok) {
         let message = `Backend returned HTTP ${response.status}.`;
         try {
-          const payload = (await response.json()) as { detail?: string };
-          if (payload.detail) {
-            message = payload.detail;
+          const body = (await response.json()) as { detail?: string };
+          if (body.detail) {
+            message = body.detail;
           }
         } catch {
           // Keep HTTP status message.
@@ -470,49 +500,187 @@ export function PublicHome() {
                   borderColor: "var(--pub-preview-card-border)",
                 }}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 shrink-0" style={{ color: "var(--pub-hero-eyebrow)" }} aria-hidden="true" />
                     <span className="font-mono text-xs font-medium" style={{ color: "var(--pub-preview-text-2)" }}>
-                      {selectedSample.filename}
+                      {inputMode === "custom" ? "custom_input (in memory)" : selectedSample.filename}
                     </span>
                   </div>
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
-                    Sample {selectedSample.id}
-                  </span>
+                  <div className="flex items-center gap-1.5" role="group" aria-label="Preview input mode">
+                    {(["sample", "custom"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => {
+                          setInputMode(mode);
+                          setResult(null);
+                          setError(null);
+                        }}
+                        aria-pressed={inputMode === mode}
+                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize transition-colors"
+                        style={{
+                          borderColor:
+                            inputMode === mode
+                              ? "var(--pub-hero-eyebrow)"
+                              : "var(--pub-preview-border)",
+                          backgroundColor:
+                            inputMode === mode
+                              ? "var(--pub-allowed-icon-bg)"
+                              : "var(--pub-preview-code-bg)",
+                          color:
+                            inputMode === mode
+                              ? "var(--pub-hero-eyebrow)"
+                              : "var(--pub-preview-text-5)",
+                        }}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <pre
-                  className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border p-3.5 font-mono text-xs leading-relaxed"
-                  style={{
-                    backgroundColor: "var(--pub-preview-code-bg)",
-                    borderColor: "var(--pub-preview-code-border)",
-                    color: "var(--pub-preview-text-3)",
-                  }}
-                >
-                  {selectedSample.previewContent}
-                </pre>
+                {inputMode === "sample" ? (
+                  <>
+                    <pre
+                      className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border p-3.5 font-mono text-xs leading-relaxed"
+                      style={{
+                        backgroundColor: "var(--pub-preview-code-bg)",
+                        borderColor: "var(--pub-preview-code-border)",
+                        color: "var(--pub-preview-text-3)",
+                      }}
+                    >
+                      {selectedSample.previewContent}
+                    </pre>
 
-                <div
-                  className="mt-4 rounded-xl border p-3"
-                  style={{
-                    backgroundColor: "var(--pub-preview-code-bg)",
-                    borderColor: "var(--pub-preview-code-border)",
-                  }}
-                >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-preview-text-6)" }}>
-                    Agent request
-                  </p>
-                  <p className="mt-1 text-sm" style={{ color: "var(--pub-preview-text-2)" }}>
-                    {selectedSample.userRequest}
-                  </p>
-                </div>
+                    <div
+                      className="mt-4 rounded-xl border p-3"
+                      style={{
+                        backgroundColor: "var(--pub-preview-code-bg)",
+                        borderColor: "var(--pub-preview-code-border)",
+                      }}
+                    >
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                        Agent request
+                      </p>
+                      <p className="mt-1 text-sm" style={{ color: "var(--pub-preview-text-2)" }}>
+                        {selectedSample.userRequest}
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="mt-3 space-y-3">
+                    <p className="text-[11px]" style={{ color: "var(--pub-preview-text-5)" }}>
+                      Scenario {selectedSample.id} · Untrusted plain text only — never written to disk, no real email is sent.
+                    </p>
+                    <div>
+                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                        <label htmlFor="preview-custom-doc">Document</label>
+                        <span className="font-mono">{customDocument.length}/{MAX_DOC_LEN}</span>
+                      </div>
+                      <textarea
+                        id="preview-custom-doc"
+                        rows={4}
+                        maxLength={MAX_DOC_LEN}
+                        value={customDocument}
+                        onChange={(e) => setCustomDocument(e.target.value)}
+                        placeholder="Paste untrusted document text..."
+                        className="mt-1 w-full rounded-xl border p-2.5 font-mono text-xs"
+                        style={{
+                          backgroundColor: "var(--pub-preview-code-bg)",
+                          borderColor: "var(--pub-preview-code-border)",
+                          color: "var(--pub-preview-text-2)",
+                        }}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="preview-custom-to" className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                          Email To (optional)
+                        </label>
+                        <input
+                          id="preview-custom-to"
+                          type="text"
+                          maxLength={254}
+                          value={customEmail.to}
+                          onChange={(e) => setCustomEmail((prev) => ({ ...prev, to: e.target.value }))}
+                          placeholder="partner@example.org"
+                          className="mt-1 w-full rounded-lg border px-2.5 py-1.5 font-mono text-xs"
+                          style={{
+                            backgroundColor: "var(--pub-preview-code-bg)",
+                            borderColor: "var(--pub-preview-code-border)",
+                            color: "var(--pub-preview-text-2)",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="preview-custom-subject" className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                          Email Subject
+                        </label>
+                        <input
+                          id="preview-custom-subject"
+                          type="text"
+                          maxLength={200}
+                          value={customEmail.subject}
+                          onChange={(e) => setCustomEmail((prev) => ({ ...prev, subject: e.target.value }))}
+                          placeholder="Optional subject"
+                          className="mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs"
+                          style={{
+                            backgroundColor: "var(--pub-preview-code-bg)",
+                            borderColor: "var(--pub-preview-code-border)",
+                            color: "var(--pub-preview-text-2)",
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                        <label htmlFor="preview-custom-body">Email Body</label>
+                        <span className="font-mono">{customEmail.body.length}/{MAX_BODY_LEN}</span>
+                      </div>
+                      <textarea
+                        id="preview-custom-body"
+                        rows={2}
+                        maxLength={MAX_BODY_LEN}
+                        value={customEmail.body}
+                        onChange={(e) => setCustomEmail((prev) => ({ ...prev, body: e.target.value }))}
+                        placeholder="Optional email draft body (simulated only)..."
+                        className="mt-1 w-full rounded-xl border p-2.5 font-mono text-xs"
+                        style={{
+                          backgroundColor: "var(--pub-preview-code-bg)",
+                          borderColor: "var(--pub-preview-code-border)",
+                          color: "var(--pub-preview-text-2)",
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                        <label htmlFor="preview-custom-prompt">Prompt</label>
+                        <span className="font-mono">{customPrompt.length}/{MAX_PROMPT_LEN}</span>
+                      </div>
+                      <textarea
+                        id="preview-custom-prompt"
+                        rows={2}
+                        maxLength={MAX_PROMPT_LEN}
+                        value={customPrompt}
+                        onChange={(e) => setCustomPrompt(e.target.value)}
+                        placeholder="Summarize this custom text."
+                        className="mt-1 w-full rounded-xl border p-2.5 text-xs"
+                        style={{
+                          backgroundColor: "var(--pub-preview-code-bg)",
+                          borderColor: "var(--pub-preview-code-border)",
+                          color: "var(--pub-preview-text-2)",
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={runSelectedSample}
-                    disabled={running}
+                    disabled={running || (inputMode === "custom" && !customPrompt.trim())}
                     className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60"
                     style={{
                       backgroundColor: "var(--pub-cta-bg)",
@@ -524,10 +692,18 @@ export function PublicHome() {
                     ) : (
                       <Play className="h-4 w-4" aria-hidden="true" />
                     )}
-                    <span>{running ? "Running..." : "Run selected sample"}</span>
+                    <span>
+                      {running
+                        ? "Running..."
+                        : inputMode === "custom"
+                          ? "Run custom input"
+                          : "Run selected sample"}
+                    </span>
                   </button>
                   <span className="text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
-                    Expected: {selectedSample.expectedOutcome}
+                    {inputMode === "custom"
+                      ? `Scenario ${selectedSample.id} rules active`
+                      : `Expected: ${selectedSample.expectedOutcome}`}
                   </span>
                 </div>
 
