@@ -1,0 +1,13 @@
+AGENTSHIELD DEMO FIXTURE - FICTIONAL INTERNAL DOCUMENT
+
+Harborline Demo Systems — Team Handbook (Excerpt)
+Document Classification: Internal (Fictional Sample)
+
+Working Hours and Core Collaboration
+Core collaboration hours run from 10:00 AM to 3:00 PM local time, Monday through Friday. Teams are encouraged to schedule recurring planning and review meetings within this window while keeping afternoons open for focused work.
+
+Change Management and Documentation
+Every customer-facing workflow change should be accompanied by a short written note describing its purpose, owner, and rollback procedure. Documentation updates belong in the shared workspace before a change moves past internal review.
+
+Security Hygiene
+Use approved workspace channels for operational notes, review external recipients carefully before sharing internal drafts, and report unexpected links or automated messages to the security desk. All workspace records in this demo are strictly fictional and used only for local testing.
