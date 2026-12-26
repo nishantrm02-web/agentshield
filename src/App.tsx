@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { HowItsBuilt } from "./pages/HowItsBuilt.tsx";
 import { PublicHome } from "./pages/PublicHome.tsx";
+import { PortalLayout } from "./portal/PortalLayout.tsx";
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -27,15 +28,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<PublicHome />} />
       <Route path="/how-its-built" element={<HowItsBuilt />} />
-      <Route
-        path="/demo/*"
-        element={
-          <ComingSoonPage
-            title="AgentShield demo console"
-            description="The demo portal shell, Overview, Arena, Analysis, Event History, Permissions, Tool Registry, and Docs will be built in Prompts 8–10."
-          />
-        }
-      />
+      <Route path="/demo/*" element={<PortalLayout />} />
       <Route
         path="*"
         element={

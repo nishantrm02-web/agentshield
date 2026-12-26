@@ -29,15 +29,15 @@ export const PORTAL_SEARCH_LINKS: SearchLinkItem[] = [
     group: "Monitor",
   },
   {
-    label: "Event History",
-    description: "Filterable audit log of tool and policy events",
-    to: "/demo/events",
+    label: "Audit Logs",
+    description: "Filterable audit log of scans, checks, and tool events",
+    to: "/demo/audit-logs",
     group: "Monitor",
   },
   {
-    label: "Permissions",
+    label: "Permission Checker",
     description: "Allowlists, lookup boundaries, and email simulation rules",
-    to: "/demo/permissions",
+    to: "/demo/permission-checker",
     group: "Monitor",
   },
   {

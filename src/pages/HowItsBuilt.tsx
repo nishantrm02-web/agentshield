@@ -126,7 +126,7 @@ const LIMITATIONS = [
     title: "100-event fetch window",
     summary: "Portal views inspect at most the 100 most recent SQLite events.",
     detail:
-      "GET /api/events clamps limit strictly between 1 and 100. Older events remain in SQLite, while Overview, Security Analysis, and Event History reflect the latest 100 records.",
+      "GET /api/events clamps limit strictly between 1 and 100. Older events remain in SQLite, while Overview, Security Analysis, and Audit Logs reflect the latest 100 records.",
   },
   {
     id: "fixture-scope",
