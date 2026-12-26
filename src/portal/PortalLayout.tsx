@@ -17,11 +17,14 @@ import {
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Brand } from "../components/Brand.tsx";
 import { GlobalSearchDialog } from "../components/GlobalSearchDialog.tsx";
-import { PageHeading, Panel } from "../components/PortalPrimitives.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { Arena } from "../pages/Arena.tsx";
+import { AuditLogs } from "../pages/AuditLogs.tsx";
+import { Documentation } from "../pages/Documentation.tsx";
 import { Overview } from "../pages/Overview.tsx";
+import { PermissionChecker } from "../pages/PermissionChecker.tsx";
 import { SecurityAnalysis } from "../pages/SecurityAnalysis.tsx";
+import { ToolRegistry } from "../pages/ToolRegistry.tsx";
 import { PortalDataProvider, usePortalData } from "./PortalDataContext.tsx";
 
 interface NavItem {
@@ -83,27 +86,6 @@ function pageLabelForPath(pathname: string): string {
   if (pathname === "/demo/tools") return "Tool registry";
   if (pathname === "/demo/docs") return "Documentation";
   return "Overview";
-}
-
-function PortalPlaceholder({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="space-y-6">
-      <PageHeading eyebrow={eyebrow} title={title} description={description} />
-      <Panel className="p-6 text-sm" >
-        <p style={{ color: "var(--as-olive)" }}>
-          This view is scheduled for the upcoming rebuild step. Use Overview or Security Analysis in the meantime.
-        </p>
-      </Panel>
-    </div>
-  );
 }
 
 function PortalShell() {
@@ -351,46 +333,10 @@ function PortalShell() {
             <Route index element={<Overview />} />
             <Route path="analysis" element={<SecurityAnalysis />} />
             <Route path="arena" element={<Arena />} />
-            <Route
-              path="audit-logs"
-              element={
-                <PortalPlaceholder
-                  eyebrow="Monitor · Audit Logs"
-                  title="Audit Logs"
-                  description="Filterable audit log explorer will be added in Prompt 10."
-                />
-              }
-            />
-            <Route
-              path="permission-checker"
-              element={
-                <PortalPlaceholder
-                  eyebrow="Monitor · Permission Checker"
-                  title="Permission Checker"
-                  description="Policy rules and permission checker controls will be added in Prompt 10."
-                />
-              }
-            />
-            <Route
-              path="tools"
-              element={
-                <PortalPlaceholder
-                  eyebrow="Explore · Tool registry"
-                  title="Tool registry"
-                  description="Bounded tool catalog and approval correlation will be added in Prompt 10."
-                />
-              }
-            />
-            <Route
-              path="docs"
-              element={
-                <PortalPlaceholder
-                  eyebrow="Explore · Documentation"
-                  title="Documentation"
-                  description="Interactive portal documentation will be added in Prompt 10."
-                />
-              }
-            />
+            <Route path="audit-logs" element={<AuditLogs />} />
+            <Route path="permission-checker" element={<PermissionChecker />} />
+            <Route path="tools" element={<ToolRegistry />} />
+            <Route path="docs" element={<Documentation />} />
             <Route path="*" element={<Overview />} />
           </Routes>
         </main>

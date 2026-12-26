@@ -3,14 +3,14 @@ import { HowItsBuilt } from "./pages/HowItsBuilt.tsx";
 import { PublicHome } from "./pages/PublicHome.tsx";
 import { PortalLayout } from "./portal/PortalLayout.tsx";
 
-function ComingSoonPage({ title, description }: { title: string; description: string }) {
+function DemoNotFound() {
   return (
     <main className="app-shell flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
       <h1 className="font-serif text-3xl" style={{ color: "var(--as-ink)" }}>
-        {title}
+        Page not found.
       </h1>
       <p className="mt-3 max-w-md text-sm" style={{ color: "var(--as-olive)" }}>
-        {description}
+        The requested route does not exist in this workspace.
       </p>
       <Link
         to="/"
@@ -29,15 +29,7 @@ export default function App() {
       <Route path="/" element={<PublicHome />} />
       <Route path="/how-its-built" element={<HowItsBuilt />} />
       <Route path="/demo/*" element={<PortalLayout />} />
-      <Route
-        path="*"
-        element={
-          <ComingSoonPage
-            title="Page not found."
-            description="The requested route does not exist in this workspace."
-          />
-        }
-      />
+      <Route path="*" element={<DemoNotFound />} />
     </Routes>
   );
 }

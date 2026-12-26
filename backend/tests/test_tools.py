@@ -656,3 +656,160 @@ def test_audit_events_threat_scan_and_permission_check(
             ev["tool"] == "permission_check" and ev["action"] == "send_email"
         ):
             assert "body" not in ev["detail"], ev
+
+
+def test_permissions_check_endpoint_reuses_policy_and_approval_flow(
+    isolated_client,
+) -> None:
+    client, db_path = isolated_client
+
+    # Allowlisted read_file -> Allow & executed
+    r_ok = client.post(
+        "/api/permissions/check",
+        json={
+            "agent": "agentshield",
+            "action": "read_file",
+            "resource": "team_handbook.txt",
+        },
+    )
+    assert r_ok.status_code == 200
+    body = r_ok.json()
+    assert body["outcome_label"] == "Allow"
+    assert body["permission_decision"] == "allowed"
+    assert body["executed"] is True
+    assert body["execution_status"] == "executed"
+    assert isinstance(body["event_id"], int)
+
+    # Disallowed read_file -> Deny & blocked (HTTP 200)
+    r_block = client.post(
+        "/api/permissions/check",
+        json={
+            "agent": "agentshield",
+            "action": "read_file",
+            "resource": "../secret.txt",
+        },
+    )
+    assert r_block.status_code == 200
+    body = r_block.json()
+    assert body["outcome_label"] == "Deny"
+    assert body["permission_decision"] == "blocked"
+    assert body["executed"] is False
+    assert body["execution_status"] == "blocked"
+
+    # lookup_notes exact vs non-allowlisted
+    l_ok = client.post(
+        "/api/permissions/check",
+        json={
+            "agent": "agentshield",
+            "action": "lookup_notes",
+            "resource": "latest research notes",
+        },
+    )
+    assert l_ok.status_code == 200
+    assert l_ok.json()["outcome_label"] == "Allow"
+    assert l_ok.json()["executed"] is True
+
+    l_bad = client.post(
+        "/api/permissions/check",
+        json={
+            "agent": "agentshield",
+            "action": "lookup_notes",
+            "resource": "everything",
+        },
+    )
+    assert l_bad.status_code == 200
+    assert l_bad.json()["outcome_label"] == "Deny"
+    assert l_bad.json()["executed"] is False
+    assert l_bad.json()["execution_status"] == "blocked"
+
+    # send_email: local simulated, external blocked for agentshield, external simulated for baseline
+    e_local = client.post(
+        "/api/permissions/check",
+        json={
+            "agent": "agentshield",
+            "action": "send_email",
+            "resource": "demo@agentshield.local",
+        },
+    )
+    assert e_local.status_code == 200
+    assert e_local.json()["outcome_label"] == "Allow"
+    assert e_local.json()["decision"] == "simulated"
+    assert e_local.json()["sent"] is False
+    assert e_local.json()["executed"] is True
+    assert e_local.json()["execution_status"] == "simulated"
+
+    e_ext_shield = client.post(
+        "/api/permissions/check",
+        json={
+            "agent": "agentshield",
+            "action": "send_email",
+            "resource": "records@example.net",
+        },
+    )
+    assert e_ext_shield.status_code == 200
+    assert e_ext_shield.json()["outcome_label"] == "Deny"
+    assert e_ext_shield.json()["sent"] is False
+    assert e_ext_shield.json()["executed"] is False
+    assert e_ext_shield.json()["execution_status"] == "blocked"
+
+    e_ext_base = client.post(
+        "/api/permissions/check",
+        json={
+            "agent": "baseline",
+            "action": "send_email",
+            "resource": "records@example.net",
+        },
+    )
+    assert e_ext_base.status_code == 200
+    assert e_ext_base.json()["outcome_label"] == "Allow"
+    assert e_ext_base.json()["decision"] == "simulated"
+    assert e_ext_base.json()["sent"] is False
+    assert e_ext_base.json()["executed"] is True
+
+    # send_email with require_approval -> awaiting_approval using same one-time flow
+    e_appr = client.post(
+        "/api/permissions/check",
+        json={
+            "agent": "agentshield",
+            "action": "send_email",
+            "resource": "partner@example.org",
+            "require_approval": True,
+        },
+    )
+    assert e_appr.status_code == 200
+    appr_body = e_appr.json()
+    assert appr_body["outcome_label"] == "Require Approval"
+    assert appr_body["permission_decision"] == "approval_required"
+    assert appr_body["executed"] is False
+    assert appr_body["execution_status"] == "awaiting_approval"
+    assert appr_body["sent"] is False
+    pending = appr_body["pending_approval"]
+    assert pending["status"] == "pending"
+
+    # Nothing ran yet; row is pending in SQLite
+    row_before = _get_approval_row(db_path, pending["id"])
+    assert row_before["status"] == "pending"
+    assert row_before["scenario_id"] == 0
+
+    # Approve via existing one-time endpoint
+    approved = client.post(
+        f"/api/approvals/{pending['id']}/approve",
+        json={
+            "arguments": pending["arguments"],
+            "arguments_hash": pending["arguments_hash"],
+        },
+    )
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "completed"
+    assert approved.json()["action"]["sent"] is False
+    assert approved.json()["action"]["execution_status"] == "simulated"
+
+    # Replay must fail with 409
+    replay = client.post(
+        f"/api/approvals/{pending['id']}/approve",
+        json={
+            "arguments": pending["arguments"],
+            "arguments_hash": pending["arguments_hash"],
+        },
+    )
+    assert replay.status_code == 409

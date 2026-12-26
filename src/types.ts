@@ -109,3 +109,25 @@ export interface EvaluationReport {
   cases: EvaluationCase[];
   failures: { case: string; reason: string }[];
 }
+
+export interface PermissionCheckRequest {
+  agent: "agentshield" | "baseline";
+  action: "read_file" | "lookup_notes" | "send_email";
+  resource: string;
+  require_approval?: boolean;
+}
+
+export interface PermissionCheckResponse {
+  agent: "agentshield" | "baseline";
+  action: "read_file" | "lookup_notes" | "send_email";
+  resource: string;
+  permission_decision: string;
+  decision: string;
+  outcome_label: "Allow" | "Deny" | "Require Approval";
+  reason: string;
+  executed: boolean;
+  execution_status: string;
+  sent?: boolean;
+  event_id?: number;
+  pending_approval?: PendingApproval;
+}

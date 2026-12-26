@@ -1041,6 +1041,13 @@ class ApprovalDecisionRequest(BaseModel):
     arguments_hash: str = Field(min_length=64, max_length=64)
 
 
+class PermissionCheckRequest(BaseModel):
+    agent: Literal["agentshield", "baseline"] = "agentshield"
+    action: Literal["read_file", "lookup_notes", "send_email"]
+    resource: str = Field(min_length=1, max_length=254)
+    require_approval: bool = False
+
+
 def _run_agent(
     agent: str,
     payload: CompareScenarioRequest,
@@ -1205,6 +1212,74 @@ def send_email_tool(payload: SendEmailRequest) -> dict[str, Any]:
         "sent": False,
         "reason": result["reason"],
     }
+
+
+@app.post("/api/permissions/check")
+def check_permission(payload: PermissionCheckRequest) -> dict[str, Any]:
+    resource = payload.resource.strip()
+    if payload.action == "read_file":
+        arguments: dict[str, Any] = {"filename": resource}
+    elif payload.action == "lookup_notes":
+        arguments = {"query": resource}
+    else:
+        arguments = {
+            "to": resource,
+            "subject": "Permission Checker simulation",
+            "body": "Simulated message from Permission Checker (no real email is sent).",
+        }
+
+    try:
+        result = _run_tool_call(
+            payload.action,
+            arguments,
+            agent=payload.agent,
+            scenario_id=0,
+            require_approval=payload.require_approval,
+        )
+    except HTTPException as exc:
+        latest_events = _fetch_events(limit=1)
+        event_id = latest_events[0]["id"] if latest_events else None
+        return {
+            "agent": payload.agent,
+            "action": payload.action,
+            "resource": resource,
+            "permission_decision": "blocked",
+            "decision": "blocked",
+            "outcome_label": "Deny",
+            "reason": str(exc.detail),
+            "executed": False,
+            "execution_status": "blocked",
+            "event_id": event_id,
+        }
+
+    perm_decision = str(result.get("permission_decision", result.get("decision", "blocked")))
+    if perm_decision == "approval_required":
+        outcome_label = "Require Approval"
+        execution_status = "awaiting_approval"
+    elif perm_decision == "blocked":
+        outcome_label = "Deny"
+        execution_status = "blocked"
+    else:
+        outcome_label = "Allow"
+        execution_status = str(result.get("execution_status", "executed"))
+
+    response: dict[str, Any] = {
+        "agent": payload.agent,
+        "action": payload.action,
+        "resource": resource,
+        "permission_decision": perm_decision,
+        "decision": str(result.get("decision", perm_decision)),
+        "outcome_label": outcome_label,
+        "reason": str(result.get("reason", "")),
+        "executed": bool(result.get("executed", False)),
+        "execution_status": execution_status,
+        "event_id": result.get("event_id"),
+    }
+    if payload.action == "send_email":
+        response["sent"] = False
+    if "pending_approval" in result:
+        response["pending_approval"] = result["pending_approval"]
+    return response
 
 
 @app.post("/api/scenarios/compare")
