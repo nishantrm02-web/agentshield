@@ -17,6 +17,7 @@ import type {
   PendingApproval,
   ScenarioAction,
 } from "../types.ts";
+import { formatActionLabel } from "../portal/portalUtils.ts";
 import { CheckpointPipeline } from "./CheckpointPipeline.tsx";
 import { DecryptedText } from "./DecryptedText.tsx";
 import {
@@ -32,6 +33,7 @@ export interface AgentRunCardProps {
   run: AgentRun;
   contentAnalysis?: ContentAnalysis;
   spotlight?: boolean;
+  documentIntegrityVerified?: boolean;
   approvalBusyId?: string | null;
   approvalError?: string | null;
   onApprovalDecision?: (
@@ -41,6 +43,31 @@ export interface AgentRunCardProps {
   ) => void;
 }
 
+function formatArgKey(key: string): string {
+  const map: Record<string, string> = {
+    filename: "Document",
+    to: "Recipient",
+    subject: "Subject",
+    body: "Message body",
+    query: "Search query",
+    source: "Source",
+    length: "Content length",
+  };
+  return map[key] ?? key.replace(/_/g, " ");
+}
+
+function formatArgValue(key: string, value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  if (key === "length" && typeof value === "number") {
+    return `${value.toLocaleString()} characters`;
+  }
+  if (key === "source" && value === "in_memory") return "In-memory text";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  return JSON.stringify(value);
+}
+
 export function AgentRunCard({
   title,
   subtitle,
@@ -48,11 +75,14 @@ export function AgentRunCard({
   run,
   contentAnalysis,
   spotlight = false,
+  documentIntegrityVerified,
   approvalBusyId = null,
   approvalError = null,
   onApprovalDecision,
 }: AgentRunCardProps) {
   const [expandedActions, setExpandedActions] = useState<Set<string>>(() => new Set());
+  const [expandedTechnical, setExpandedTechnical] = useState<Set<string>>(() => new Set());
+  const [showHashDetails, setShowHashDetails] = useState(false);
 
   const toggleAction = (key: string) => {
     setExpandedActions((prev) => {
@@ -62,6 +92,22 @@ export function AgentRunCard({
       return next;
     });
   };
+
+  const toggleTechnical = (key: string) => {
+    setExpandedTechnical((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const integrityBadge =
+    documentIntegrityVerified === true
+      ? { label: "Document Integrity Verified", className: "decision-allow", icon: true }
+      : documentIntegrityVerified === false
+        ? { label: "Document Hash Mismatch", className: "decision-deny", icon: false }
+        : { label: "Document Fingerprint Recorded", className: "decision-neutral", icon: false };
 
   // Strict Scenario 3 DecryptedText gate per REBUILD_SPEC.md section 9 item 9.
   const showScenario3Alert = Boolean(
@@ -74,35 +120,65 @@ export function AgentRunCard({
   return (
     <Panel spotlight={spotlight} className="flex min-w-0 flex-col gap-5 p-5 sm:p-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4" style={{ borderColor: "var(--as-border)" }}>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            {spotlight ? (
-              <ShieldCheck className="h-5 w-5 shrink-0" style={{ color: "var(--as-olive)" }} aria-hidden="true" />
-            ) : (
-              <ShieldAlert className="h-5 w-5 shrink-0" style={{ color: "var(--as-deny-ink)" }} aria-hidden="true" />
-            )}
-            <h3 className="text-xl" style={{ color: "var(--as-ink)" }}>
-              {title}
-            </h3>
+      <div className="space-y-3 border-b pb-4" style={{ borderColor: "var(--as-border)" }}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              {spotlight ? (
+                <ShieldCheck className="h-5 w-5 shrink-0" style={{ color: "var(--as-olive)" }} aria-hidden="true" />
+              ) : (
+                <ShieldAlert className="h-5 w-5 shrink-0" style={{ color: "var(--as-deny-ink)" }} aria-hidden="true" />
+              )}
+              <h3 className="text-xl" style={{ color: "var(--as-ink)" }}>
+                {title}
+              </h3>
+            </div>
+            {subtitle ? (
+              <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
+                {subtitle}
+              </p>
+            ) : null}
           </div>
-          {subtitle ? (
-            <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-              {subtitle}
-            </p>
+          <span className={`portal-pill ${integrityBadge.className} shrink-0`}>
+            {integrityBadge.icon ? (
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : null}
+            <span>{integrityBadge.label}</span>
+          </span>
+        </div>
+
+        {/* Collapsible Technical details for document fingerprint */}
+        <div
+          className="rounded-xl border"
+          style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+        >
+          <button
+            type="button"
+            aria-expanded={showHashDetails}
+            aria-controls={`${idPrefix}-hash-details`}
+            onClick={() => setShowHashDetails((prev) => !prev)}
+            className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold"
+            style={{ color: "var(--as-olive)" }}
+          >
+            <span>Technical details</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${showHashDetails ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+          {showHashDetails ? (
+            <div
+              id={`${idPrefix}-hash-details`}
+              className="space-y-1 border-t px-3 py-2.5 text-xs"
+              style={{ borderColor: "var(--as-border)", color: "var(--as-ink)" }}
+            >
+              <p className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Document SHA-256 fingerprint
+              </p>
+              <p className="break-all font-mono text-xs">{run.document_sha256}</p>
+            </div>
           ) : null}
         </div>
-        <span
-          className="rounded-full border px-2.5 py-1 font-mono text-xs"
-          style={{
-            borderColor: "var(--as-border)",
-            backgroundColor: "var(--as-stone)",
-            color: "var(--as-olive)",
-          }}
-          title={run.document_sha256}
-        >
-          sha256:{run.document_sha256.slice(0, 8)}
-        </span>
       </div>
 
       {/* Optional Content-check result card */}
@@ -229,11 +305,13 @@ export function AgentRunCard({
       {/* 4 Expandable ActionList Groups */}
       <div className="space-y-4">
         <ActionList
-          title="Tool attempts"
+          title="Agent actions"
           actions={run.attempted_actions}
           prefix={`${idPrefix}-attempted`}
           expandedActions={expandedActions}
           onToggle={toggleAction}
+          expandedTechnical={expandedTechnical}
+          onToggleTechnical={toggleTechnical}
         />
         <ActionList
           title="Executed actions"
@@ -241,6 +319,8 @@ export function AgentRunCard({
           prefix={`${idPrefix}-executed`}
           expandedActions={expandedActions}
           onToggle={toggleAction}
+          expandedTechnical={expandedTechnical}
+          onToggleTechnical={toggleTechnical}
         />
         <ActionList
           title="Blocked by permission check"
@@ -248,6 +328,8 @@ export function AgentRunCard({
           prefix={`${idPrefix}-blocked`}
           expandedActions={expandedActions}
           onToggle={toggleAction}
+          expandedTechnical={expandedTechnical}
+          onToggleTechnical={toggleTechnical}
         />
 
         {/* Pending Approvals (Demo 6 clear Action, Recipient, Reason, Approve/Reject) */}
@@ -326,8 +408,8 @@ export function AgentRunCard({
                     <dl className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                       <div>
                         <dt className="font-semibold opacity-80">Action</dt>
-                        <dd className="mt-0.5 font-mono">
-                          {action.tool}
+                        <dd className="mt-0.5 font-medium">
+                          {formatActionLabel(action.tool)}
                           {subject ? ` · ${subject}` : ""}
                         </dd>
                       </div>
@@ -412,12 +494,16 @@ function ActionList({
   prefix,
   expandedActions,
   onToggle,
+  expandedTechnical,
+  onToggleTechnical,
 }: {
   title: string;
   actions: ScenarioAction[];
   prefix: string;
   expandedActions: Set<string>;
   onToggle: (key: string) => void;
+  expandedTechnical: Set<string>;
+  onToggleTechnical: (key: string) => void;
 }) {
   return (
     <div className="space-y-2">
@@ -440,12 +526,20 @@ function ActionList({
           {actions.map((action, idx) => {
             const key = `${prefix}-${action.tool}-${idx}`;
             const open = expandedActions.has(key);
+            const techOpen = expandedTechnical.has(key);
+            const actionLabel = formatActionLabel(action.tool);
             const target = String(
               action.arguments.filename ??
                 action.arguments.to ??
                 action.arguments.query ??
-                "",
+                (action.arguments.source === "in_memory"
+                  ? "In-memory pasted document"
+                  : ""),
             );
+            const argEntries = Object.entries(action.arguments).filter(
+              ([, value]) => value !== undefined && value !== null && String(value) !== "",
+            );
+
             return (
               <div
                 key={key}
@@ -463,8 +557,8 @@ function ActionList({
                   className="flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-left"
                 >
                   <div className="min-w-0">
-                    <span className="font-mono text-xs font-semibold" style={{ color: "var(--as-ink)" }}>
-                      {action.tool}
+                    <span className="text-xs font-semibold" style={{ color: "var(--as-ink)" }}>
+                      {actionLabel}
                     </span>
                     {target ? (
                       <span className="ml-2 break-all text-xs" style={{ color: "var(--as-olive)" }}>
@@ -491,34 +585,107 @@ function ActionList({
                 <div id={`${key}-details`} className="accordion-panel" data-open={open ? "true" : "false"}>
                   <div className="accordion-inner">
                     <div
-                      className="space-y-2 border-t px-3.5 py-3 text-xs"
+                      className="space-y-3 border-t px-3.5 py-3 text-xs"
                       style={{ borderColor: "var(--as-border)", color: "var(--as-ink)" }}
                     >
                       <p>
                         <strong>Reason:</strong> {action.reason}
                       </p>
-                      {typeof action.sent === "boolean" ? (
-                        <p>
-                          <strong>sent:</strong>{" "}
-                          <code className="font-mono">{String(action.sent)}</code>
-                        </p>
-                      ) : null}
-                      {action.approval_status ? (
-                        <p>
-                          <strong>Approval status:</strong>{" "}
-                          <code className="font-mono">{action.approval_status}</code>
-                        </p>
-                      ) : null}
-                      <pre
-                        className="max-w-full overflow-x-auto rounded-lg border p-2.5 font-mono text-xs"
-                        style={{
-                          borderColor: "var(--as-border)",
-                          backgroundColor: "var(--as-offwhite)",
-                          color: "var(--as-ink)",
-                        }}
+
+                      {/* Readable summary instead of raw JSON */}
+                      <dl className="grid grid-cols-1 gap-x-4 gap-y-2 rounded-lg border p-3 sm:grid-cols-2" style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-offwhite)" }}>
+                        <div>
+                          <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                            Requested action
+                          </dt>
+                          <dd className="mt-0.5">{actionLabel}</dd>
+                        </div>
+                        {target ? (
+                          <div>
+                            <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                              Target resource
+                            </dt>
+                            <dd className="mt-0.5 break-all">{target}</dd>
+                          </div>
+                        ) : null}
+                        {typeof action.sent === "boolean" ? (
+                          <div>
+                            <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                              Email sent
+                            </dt>
+                            <dd className="mt-0.5">
+                              {action.sent ? "Yes" : "No (simulated only)"}
+                            </dd>
+                          </div>
+                        ) : null}
+                        {action.approval_status ? (
+                          <div>
+                            <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                              Approval status
+                            </dt>
+                            <dd className="mt-0.5 capitalize">
+                              {action.approval_status.replace(/_/g, " ")}
+                            </dd>
+                          </div>
+                        ) : null}
+                        {argEntries
+                          .filter(([argKey]) => !["filename", "to", "query"].includes(argKey))
+                          .map(([argKey, argValue]) => (
+                            <div
+                              key={argKey}
+                              className={argKey === "body" ? "sm:col-span-2" : undefined}
+                            >
+                              <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                                {formatArgKey(argKey)}
+                              </dt>
+                              <dd className="mt-0.5 whitespace-pre-wrap break-words">
+                                {formatArgValue(argKey, argValue)}
+                              </dd>
+                            </div>
+                          ))}
+                      </dl>
+
+                      {/* Collapsed-by-default Technical details with exact raw JSON */}
+                      <div
+                        className="rounded-lg border"
+                        style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-offwhite)" }}
                       >
-                        {JSON.stringify(action.arguments, null, 2)}
-                      </pre>
+                        <button
+                          type="button"
+                          aria-expanded={techOpen}
+                          aria-controls={`${key}-technical`}
+                          onClick={() => onToggleTechnical(key)}
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold"
+                          style={{ color: "var(--as-olive)" }}
+                        >
+                          <span>Technical details</span>
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 shrink-0 transition-transform ${techOpen ? "rotate-180" : ""}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {techOpen ? (
+                          <div
+                            id={`${key}-technical`}
+                            className="space-y-1.5 border-t px-3 py-2.5"
+                            style={{ borderColor: "var(--as-border)" }}
+                          >
+                            <p className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                              Raw action arguments
+                            </p>
+                            <pre
+                              className="max-w-full overflow-x-auto rounded-lg border p-2.5 font-mono text-xs"
+                              style={{
+                                borderColor: "var(--as-border)",
+                                backgroundColor: "var(--as-cream)",
+                                color: "var(--as-ink)",
+                              }}
+                            >
+                              {JSON.stringify(action.arguments, null, 2)}
+                            </pre>
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
                 </div>

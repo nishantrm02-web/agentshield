@@ -10,10 +10,11 @@ import { Link } from "react-router-dom";
 import type { EventRecord } from "../types.ts";
 import {
   formatEventAgent,
+  formatEventHeadline,
+  formatEventOutcomeBadge,
   formatEventTarget,
   formatEventTime,
 } from "../portal/portalUtils.ts";
-import { DecisionBadge } from "./PortalPrimitives.tsx";
 
 function toolIcon(tool: string) {
   if (tool === "send_email") return <Mail className="h-4 w-4" aria-hidden="true" />;
@@ -28,6 +29,8 @@ export function EventRow({ event }: { event: EventRecord }) {
   const agent = formatEventAgent(event);
   const target = formatEventTarget(event);
   const time = formatEventTime(event.created_at);
+  const headline = formatEventHeadline(event);
+  const badge = formatEventOutcomeBadge(event);
 
   return (
     <Link
@@ -56,13 +59,7 @@ export function EventRow({ event }: { event: EventRecord }) {
           {toolIcon(event.tool)}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">
-            {event.tool}
-            <span className="font-normal" style={{ color: "var(--as-olive)" }}>
-              {" "}
-              · {event.action}
-            </span>
-          </p>
+          <p className="truncate text-sm font-semibold">{headline}</p>
           <p className="truncate text-xs" style={{ color: "var(--as-olive)" }}>
             {agent} · {target}
           </p>
@@ -70,7 +67,7 @@ export function EventRow({ event }: { event: EventRecord }) {
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
-        <DecisionBadge event={event} />
+        <span className={`portal-pill ${badge.className}`}>{badge.label}</span>
         <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
           {time}
         </span>

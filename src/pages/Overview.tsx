@@ -26,6 +26,7 @@ import {
   countOutcomes,
   dayBuckets,
   eventsInRange,
+  formatWindowLabel,
   isTimeRange,
 } from "../portal/portalUtils.ts";
 import type { TimeRange } from "../types.ts";
@@ -104,8 +105,8 @@ export function Overview() {
     <div className="space-y-6">
       <PageHeading
         eyebrow="Monitor · Overview"
-        title="AgentShield checkpoint overview"
-        description="Counts reflect up to the 100 latest local SQLite audit records across scans, permission checks, tools, and approvals."
+        title="Security overview"
+        description="Counts reflect recent recorded security activity across threat scans, permission decisions, actions, and human approvals."
         action={
           <PortalSelect
             label="Time window"
@@ -151,7 +152,7 @@ export function Overview() {
         <MetricCard
           label="Recorded events"
           value={counts.total}
-          note={`Window: ${range}`}
+          note={formatWindowLabel(range)}
           icon={<Activity className="h-4 w-4" />}
           tone="neutral"
           to={`/demo/audit-logs?range=${range}`}
@@ -159,7 +160,7 @@ export function Overview() {
         <MetricCard
           label="Denied actions"
           value={counts.blocked}
-          note="Blocked or rejected outcomes"
+          note="Blocked or rejected requests"
           icon={<ShieldOff className="h-4 w-4" />}
           tone="deny"
           to={`/demo/audit-logs?decision=blocked&range=${range}`}
@@ -167,7 +168,7 @@ export function Overview() {
         <MetricCard
           label="Approval requests"
           value={counts.approval_required}
-          note="Held for human review"
+          note="Requests held for human review"
           icon={<Clock3 className="h-4 w-4" />}
           tone="approval"
           to={`/demo/audit-logs?decision=approval_required&range=${range}`}
@@ -175,7 +176,7 @@ export function Overview() {
         <MetricCard
           label="Simulated actions"
           value={counts.simulated}
-          note="Local-only delivery (sent: false)"
+          note="Simulated without external execution"
           icon={<Lock className="h-4 w-4" />}
           tone="allow"
           to={`/demo/audit-logs?decision=simulated&range=${range}`}
@@ -192,7 +193,7 @@ export function Overview() {
                 Activity overview
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-                Last 7 local calendar days from loaded Audit Logs. Click any segment to filter.
+                Last 7 days of recorded security activity. Click any bar segment to filter.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -314,7 +315,7 @@ export function Overview() {
               Decision mix
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-              Outcome counts within the selected window ({range}).
+              Security decisions recorded during the selected period ({formatWindowLabel(range)}).
             </p>
 
             <div className="mt-5 space-y-2.5">
@@ -337,7 +338,7 @@ export function Overview() {
           </div>
 
           <p className="mt-5 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
-            This is an event count, not a threat score or a coverage percentage.
+            Simulated actions are counted separately and never perform external operations.
           </p>
         </Panel>
       </section>
@@ -350,7 +351,7 @@ export function Overview() {
               Recent activity
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-              Up to 6 newest records from the selected window.
+              Most recent recorded security events.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -408,7 +409,7 @@ export function Overview() {
                 color: "var(--as-olive)",
               }}
             >
-              No audit log entries match the selected time window.
+              No security activity matches the selected time window.
             </div>
           ) : (
             recentEvents.map((event) => <EventRow key={event.id} event={event} />)
@@ -444,10 +445,10 @@ export function Overview() {
                 <span>Boundaries</span>
               </div>
               <h3 className="mt-2 text-lg" style={{ color: "var(--as-ink)" }}>
-                Review backend policies
+                Explore security policies
               </h3>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-                Inspect document allowlists, query constraints, and approval requirements in Permission Checker.
+                Test realistic AI agent requests and human approval gates in Permission Checker.
               </p>
             </div>
             <ArrowRight className="h-5 w-5 shrink-0" style={{ color: "var(--as-olive)" }} aria-hidden="true" />

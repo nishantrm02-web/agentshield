@@ -61,7 +61,7 @@ const NODE_DETAILS: Record<FlowNodeId, FlowDetail> = {
   tools: {
     label: "Approved Tools",
     description:
-      "Tools run only after Allow or an explicit human approval. Every decision and execution outcome is written to SQLite audit logs.",
+      "Actions run only after approval or when permitted by policy. Every decision and outcome is recorded in Audit Logs.",
   },
 };
 

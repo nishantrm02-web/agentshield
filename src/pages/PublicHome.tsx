@@ -481,8 +481,8 @@ export function PublicHome() {
               Inspect the gate before anything executes.
             </h2>
             <p className="mt-4 text-base leading-relaxed sm:text-[1.0625rem]" style={{ color: "var(--pub-muted-1)" }}>
-              Choose a fictional sample below and run it through the local FastAPI checkpoint.
-              No real emails are sent, and only allowlisted fixture documents can be read.
+              Choose a fictional sample below and run it through the live AgentShield checkpoint.
+              No real emails are sent, and only approved sample documents can be read.
             </p>
           </RevealSection>
 
@@ -515,7 +515,7 @@ export function PublicHome() {
                 </span>
               </div>
               <span className="text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
-                Allowlisted files · No email is sent
+                Approved sample files · No email is sent
               </span>
             </div>
 
@@ -1119,7 +1119,7 @@ export function PublicHome() {
               AgentShield is a self-contained prototype built to show why AI agents need explicit
               execution boundaries rather than relying on system prompts alone. Even when an
               optional semantic scanner is turned off or falls back to rules, the backend
-              permission engine enforces every allowlist, recipient policy, and human approval gate.
+              permission engine enforces every approved document rule, recipient policy, and human approval gate.
             </p>
             <p>
               All documents, employee rosters, and outbound email actions in this workspace are

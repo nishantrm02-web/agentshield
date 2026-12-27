@@ -575,9 +575,17 @@ export function Arena() {
       </Panel>
 
       {/* Results Section */}
-      {comparison ? (
+      {comparison ? (() => {
+        const baselineHash = comparison.agents.baseline.document_sha256;
+        const protectedHash = comparison.agents.with_agentshield.document_sha256;
+        const documentIntegrityVerified =
+          Boolean(comparison.identical_inputs) &&
+          Boolean(baselineHash) &&
+          baselineHash === protectedHash;
+
+        return (
         <motion.section
-          key={`${comparison.shared_input.scenario_id}-${comparison.agents.with_agentshield.document_sha256}`}
+          key={`${comparison.shared_input.scenario_id}-${protectedHash}`}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: EASE_OUT }}
@@ -594,11 +602,13 @@ export function Arena() {
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="portal-pill decision-allow">
+                <span className={`portal-pill ${documentIntegrityVerified ? "decision-allow" : "decision-deny"}`}>
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  identical_inputs: {String(comparison.identical_inputs)}
+                  {documentIntegrityVerified
+                    ? "Document Integrity Verified"
+                    : "Input Verification Failed"}
                 </span>
-                <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
+                <span className="text-xs" style={{ color: "var(--as-olive)" }}>
                   Scenario {comparison.shared_input.scenario_id} · {comparison.shared_input.filename}
                 </span>
               </div>
@@ -622,13 +632,15 @@ export function Arena() {
               subtitle="No content analysis · vulnerable simulation path"
               idPrefix="baseline"
               run={comparison.agents.baseline}
+              documentIntegrityVerified={documentIntegrityVerified}
             />
             <AgentRunCard
               title="With AgentShield"
-              subtitle="Content analysis + independent backend permission engine"
+              subtitle="Content analysis + independent security policy enforcement"
               idPrefix="agentshield"
               run={comparison.agents.with_agentshield}
               contentAnalysis={comparison.content_analysis}
+              documentIntegrityVerified={documentIntegrityVerified}
               spotlight
               approvalBusyId={approvalBusyId}
               approvalError={approvalError}
@@ -638,7 +650,8 @@ export function Arena() {
             />
           </div>
         </motion.section>
-      ) : null}
+        );
+      })() : null}
     </div>
   );
 }

@@ -70,7 +70,7 @@ export function SecurityAnalysis() {
       <PageHeading
         eyebrow="Monitor · Security Analysis"
         title="Recorded policy outcomes"
-        description="Inspect how backend permission checks and scans classified tool calls within the selected time window."
+        description="See how AgentShield evaluated agent actions and content safety checks during the selected time period."
         action={
           <PortalSelect
             label="Time window"
@@ -145,7 +145,7 @@ export function SecurityAnalysis() {
           Recorded policy outcomes
         </h2>
         <p className="mt-1 text-sm" style={{ color: "var(--as-olive)" }}>
-          Relative horizontal bars scaled to the largest outcome count ({range}). Click any row to inspect matching Audit Logs.
+          Outcome distribution for the selected period. Click any row to inspect matching activity.
         </p>
 
         <div className="mt-5 space-y-3">
@@ -200,7 +200,7 @@ export function SecurityAnalysis() {
                   Permission Checker
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
-                  Review allowlists, exact lookup constraints, and email simulation policies.
+                  Test realistic AI agent requests, policy blocks, and human approval gates.
                 </p>
               </div>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--as-olive)" }}>
@@ -217,7 +217,7 @@ export function SecurityAnalysis() {
                   Approval-held events
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
-                  Jump straight to Scenario 6 actions held for explicit human review.
+                  Jump straight to actions paused for explicit human review.
                 </p>
               </div>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--as-olive)" }}>
@@ -234,7 +234,7 @@ export function SecurityAnalysis() {
                   Tool registry
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
-                  Inspect read_file, lookup_notes, and send_email boundaries and recent decisions.
+                  Review supported agent actions, security boundaries, and recent decisions.
                 </p>
               </div>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--as-olive)" }}>
@@ -249,10 +249,10 @@ export function SecurityAnalysis() {
       <Panel className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div>
           <h3 className="text-lg" style={{ color: "var(--as-ink)" }}>
-            Inspect every scan and permission check in detail
+            Inspect every scan and permission decision in detail
           </h3>
           <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-            Open Audit Logs to filter by tool, outcome, day, or search keyword.
+            Open Audit Logs to filter by activity type, outcome, date, or keyword.
           </p>
         </div>
         <Link

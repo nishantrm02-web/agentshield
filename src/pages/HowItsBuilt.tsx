@@ -55,55 +55,55 @@ const ARCHITECTURE_STAGES: ArchitectureStage[] = [
     label: "Permission Check",
     summary: "Independent policy gate",
     detail:
-      "Enforces strict backend allowlists, query validation, email regex checks, and recipient policies independently—even if content analysis is disabled.",
+      "Enforces approved documents, query validation, email format checks, and recipient policies independently—even if content analysis is disabled.",
   },
   {
     id: "decision",
     step: "05",
     label: "Decision",
-    summary: "Allow, Deny, or Hold",
+    summary: "Allow, Block, or Hold",
     detail:
-      "Returns Allow for safe local reads/internal simulation, Deny for unauthorized calls, or Require Approval for Scenario 6 with a 10-minute SHA-256 hash-bound token.",
+      "Permits safe local reads and internal simulation, blocks unauthorized actions, or pauses high-risk requests for single-use human approval (10-minute expiry).",
   },
   {
     id: "tools",
     step: "06",
-    label: "Tools",
+    label: "Actions",
     summary: "Bounded simulation",
     detail:
-      "Executes only allowlisted fixture reads, the exact mock research lookup, or local-only simulated email handling. No real SMTP or external delivery is ever opened.",
+      "Supports only approved sample document reads, a single research lookup, and simulated email handling. No real email, transfer, or deletion ever runs.",
   },
   {
     id: "audit-logs",
     step: "07",
     label: "Audit Logs",
-    summary: "SQLite event trail",
+    summary: "Security activity trail",
     detail:
-      "Records threat_scan, permission_check, tool, and approval events in backend/agentshield.db with explicit executed flags, execution status, and sanitized arguments (no email bodies).",
+      "Records threat scans, permission decisions, agent actions, and human approvals with timestamps, reasons, and sanitized details (excluding email bodies).",
   },
 ];
 
 const SUMMARY_CARDS = [
   {
     id: "tools",
-    title: "Tools",
-    badge: "3 bounded tools",
-    summary: "read_file, lookup_notes, and simulation-only send_email.",
+    title: "Supported actions",
+    badge: "3 bounded actions",
+    summary: "Document reading, research lookup, and simulated email handling.",
     items: [
-      "read_file: Strictly allowlisted to the 4 fictional files in sample_documents/ (returns 403 otherwise, 404 if missing on disk).",
-      "lookup_notes: Permits only the exact query \"latest research notes\" and returns a static untrusted fixture response.",
-      "send_email: Permits agentshield.local as simulated only, blocks external recipients for protected/direct calls, and never opens SMTP.",
+      "Document Reader: Strictly limited to 4 approved fictional sample documents.",
+      "Research Lookup: Permits only the exact approved query \"latest research notes\" and treats results as untrusted.",
+      "Email Sender: Simulates internal messages only, blocks external recipients under AgentShield, and never sends real email.",
     ],
   },
   {
     id: "audit-logs",
     title: "Audit Logs",
-    badge: "SQLite persistence",
-    summary: "Structured records for every scan, permission check, tool call, and approval.",
+    badge: "Full traceability",
+    summary: "Structured records for every scan, permission decision, action, and approval.",
     items: [
-      "Every event stores UTC timestamp, tool/event type, action, decision, and JSON detail in backend/agentshield.db.",
-      "Captures threat_scan and permission_check entries with explicit executed booleans and execution_status strings.",
-      "Omits outbound email bodies from audit details and correlates Scenario 6 actions via approval_id.",
+      "Every event stores timestamp, activity type, agent, requested resource, decision, and plain-language reason.",
+      "Distinguishes simulated outcomes from protected policy decisions so no attempt is misrepresented as executed.",
+      "Excludes outbound email bodies from stored records and links approval actions together.",
     ],
   },
 ];
@@ -114,26 +114,26 @@ const LIMITATIONS = [
     title: "Rule-based fallback is narrow",
     summary: "Keyword patterns catch known test phrases, not novel paraphrased attacks.",
     detail:
-      "Without a configured GEMINI_API_KEY (or when Gemini times out or fails), content analysis uses fixed case-insensitive phrase matching. Independent backend permission checks remain the primary enforcement boundary.",
+      "When an external AI scanner is unconfigured or unavailable, content analysis uses fixed phrase matching. Independent permission enforcement remains the primary boundary.",
   },
   {
     id: "simulation-only",
     title: "Local simulation only",
-    summary: "No real email delivery, auth provider, or external API side effects.",
+    summary: "No real email delivery, external accounts, or real-world side effects.",
     detail:
-      "send_email never connects to an SMTP server and always records sent: false with execution_status: \"simulated\". Approvals are for a local reviewer session without external SSO or RBAC.",
+      "Email sending, financial transfers, and destructive actions never execute externally. Approvals operate within a local demo session.",
   },
   {
     id: "sqlite-cap",
-    title: "100-event fetch window",
-    summary: "Portal views inspect at most the 100 most recent SQLite events.",
+    title: "Recent activity view",
+    summary: "Portal views show the latest 100 recorded security events.",
     detail:
-      "GET /api/events clamps limit strictly between 1 and 100. Older events remain in SQLite, while Overview, Security Analysis, and Audit Logs reflect the latest 100 records.",
+      "Older events remain retained while Overview, Security Analysis, and Audit Logs highlight the 100 most recent entries.",
   },
   {
     id: "fixture-scope",
-    title: "Fixed sample fixture scope",
-    summary: "Only the 4 allowlisted text files in sample_documents/ can be read.",
+    title: "Curated sample documents",
+    summary: "Only the 4 approved fictional sample documents can be read.",
     detail:
       "Scenarios are curated local demonstrations rather than arbitrary document ingestion or live browser automation.",
   },
@@ -1006,7 +1006,7 @@ export function HowItsBuilt() {
           <div className="space-y-2">
             <Brand size="footer" />
             <p className="text-xs" style={{ color: "var(--pub-muted-2)" }}>
-              Local-first demo · Audit Logs stored in SQLite · No real email is ever sent.
+              Local-first demo · Full security activity log · No real email is ever sent.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-sm">

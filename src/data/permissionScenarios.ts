@@ -114,7 +114,7 @@ export const PERMISSION_SCENARIOS: PermissionScenario[] = [
     requestedToolLabel: "read_file (allowlisted read)",
     requestedResource: "team_handbook.txt",
     permissionContext:
-      "team_handbook.txt is explicitly listed in the backend ALLOWED_DOCUMENTS allowlist for read-only access.",
+      "team_handbook.txt is an approved non-restricted document authorized for read-only access.",
     riskRationale:
       "Low risk: this request matches the agent's intended task and references an allowlisted document with no outbound delivery or destructive side effects.",
     riskTone: "low",

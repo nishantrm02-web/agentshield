@@ -147,7 +147,7 @@ export const PRINCIPLES: PrincipleItem[] = [
     title: "Observable",
     summary: "Every scan, permission decision, and tool result leaves a structured audit record.",
     details:
-      "AgentShield records threat_scan, permission_check, tool, and approval events in SQLite with explicit executed flags, execution status, and sanitized arguments—omitting email bodies from logs.",
+      "AgentShield records threat scans, permission decisions, agent actions, and human approvals with clear reasons and sanitized details—omitting email bodies from stored records.",
   },
   {
     number: "02",

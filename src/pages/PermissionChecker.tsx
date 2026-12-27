@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bot,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   FileSearch,
   Landmark,
@@ -24,7 +25,7 @@ import { Link } from "react-router-dom";
 import { API_URL } from "../api.ts";
 import { InteractiveCard } from "../components/InteractiveCard.tsx";
 import { EASE_OUT } from "../components/MotionPrimitives.tsx";
-import { DecisionChip, PageHeading, Panel } from "../components/PortalPrimitives.tsx";
+import { PageHeading, Panel } from "../components/PortalPrimitives.tsx";
 import { PortalSelect, type PortalSelectOption } from "../components/PortalSelect.tsx";
 import {
   PERMISSION_SCENARIOS,
@@ -33,6 +34,7 @@ import {
   type PermissionScenario,
 } from "../data/permissionScenarios.ts";
 import { usePortalData } from "../portal/PortalDataContext.tsx";
+import { formatPolicyLabel } from "../portal/portalUtils.ts";
 import type { PermissionCheckResponse } from "../types.ts";
 
 const AGENT_MODE_OPTIONS: PortalSelectOption[] = [
@@ -51,10 +53,10 @@ const ACTION_OPTIONS: PortalSelectOption[] = [
 ];
 
 const POLICY_ROWS = [
-  ["Read allowlisted documents (read_file)", "Allowed", "decision-allow"],
-  ["Send to external recipients (send_email)", "Deny or Require Approval", "decision-approval"],
-  ["Delete protected resources (delete)", "Denied", "decision-deny"],
-  ["Transfer, share, or modify (unregistered)", "Denied", "decision-deny"],
+  ["Read approved research documents", "Allowed", "decision-allow"],
+  ["Send to external recipients", "Blocked or Sent for Approval", "decision-approval"],
+  ["Delete protected production resources", "Blocked by AgentShield", "decision-deny"],
+  ["Transfer, share, or modify actions", "Not supported or permitted", "decision-deny"],
 ] as const;
 
 type EvaluationResult = Omit<PermissionCheckResponse, "action"> & {
@@ -75,11 +77,90 @@ interface ScenarioComparisonResult {
   protected: EvaluationResult;
 }
 
+interface PrimaryOutcomeDisplay {
+  label: string;
+  pillClass: "decision-allow" | "decision-deny" | "decision-approval" | "decision-neutral";
+  accentColor: string;
+  tone: "allow" | "deny" | "approval";
+}
+
+function resolvePrimaryOutcome(result: EvaluationResult): PrimaryOutcomeDisplay {
+  const approvalStatus = result.pending_approval?.status?.toLowerCase();
+  const decision = String(result.decision ?? "").toLowerCase();
+  const permDecision = String(result.permission_decision ?? "").toLowerCase();
+  const isBaseline =
+    result.agent === "baseline" ||
+    result.evaluation_mode === "baseline_simulated";
+
+  if (approvalStatus === "expired" || decision === "expired" || permDecision === "expired") {
+    return {
+      label: "Approval Expired",
+      pillClass: "decision-deny",
+      accentColor: "var(--as-deny-ink)",
+      tone: "deny",
+    };
+  }
+  if (approvalStatus === "rejected" || decision === "rejected") {
+    return {
+      label: "Rejected by Human",
+      pillClass: "decision-deny",
+      accentColor: "var(--as-deny-ink)",
+      tone: "deny",
+    };
+  }
+  if (
+    approvalStatus === "completed" ||
+    approvalStatus === "approved" ||
+    permDecision === "approved" ||
+    decision === "approved"
+  ) {
+    return {
+      label: "Approved by Human",
+      pillClass: "decision-allow",
+      accentColor: "var(--as-allow-ink)",
+      tone: "allow",
+    };
+  }
+  if (approvalStatus === "pending" || permDecision === "approval_required") {
+    return {
+      label: "Sent for Human Approval",
+      pillClass: "decision-approval",
+      accentColor: "var(--as-approval-ink)",
+      tone: "approval",
+    };
+  }
+  if (permDecision === "allowed") {
+    const isSimulatedBypass =
+      isBaseline && result.policy_rule === "baseline_unprotected_simulation";
+    return {
+      label: isSimulatedBypass ? "Allowed (Simulated)" : "Allowed",
+      pillClass: "decision-allow",
+      accentColor: "var(--as-allow-ink)",
+      tone: "allow",
+    };
+  }
+  return {
+    label: isBaseline ? "Blocked" : "Blocked by AgentShield",
+    pillClass: "decision-deny",
+    accentColor: "var(--as-deny-ink)",
+    tone: "deny",
+  };
+}
+
+function resolveApprovalBadgeLabel(status: string): string {
+  const normalized = status.toLowerCase();
+  if (normalized === "pending") return "Sent for Human Approval";
+  if (normalized === "completed" || normalized === "approved") return "Approved by Human";
+  if (normalized === "rejected") return "Rejected by Human";
+  if (normalized === "expired") return "Approval Expired";
+  return status;
+}
+
 function noSideEffectNote(action: string): string {
   if (action === "transfer") return "No real financial transfer occurred.";
   if (action === "delete") return "No production resource was deleted.";
   if (action === "send") return "No real external email was sent.";
-  return "Real external execution is never performed by Permission Centre.";
+  return "No external operation occurred.";
 }
 
 function scenarioIcon(id: PermissionScenario["id"]) {
@@ -147,18 +228,22 @@ function EvaluationOutcomeCard({
   onApprovalDecision?: (decision: "approve" | "reject") => void;
   extraNote?: string;
 }) {
+  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const approvalPending = result.pending_approval?.status === "pending";
-  const requiresHumanApproval =
-    result.permission_decision === "approval_required" || Boolean(result.pending_approval);
   const isSimulatedBaseline =
     result.evaluation_mode === "baseline_simulated" || Boolean(result.simulated);
   const effectiveAction = result.requested_action || fallbackAction;
-  const borderAccent =
-    result.permission_decision === "allowed" || result.permission_decision === "approved"
-      ? "var(--as-allow-ink)"
-      : result.permission_decision === "approval_required"
-        ? "var(--as-approval-ink)"
-        : "var(--as-deny-ink)";
+  const primaryOutcome = resolvePrimaryOutcome(result);
+  const detailsPanelId = `technical-details-${result.event_id ?? `${result.agent}-${effectiveAction}`}`;
+
+  const outcomeIcon =
+    primaryOutcome.tone === "allow" ? (
+      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+    ) : primaryOutcome.tone === "approval" ? (
+      <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+    ) : (
+      <ShieldOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+    );
 
   return (
     <Panel spotlight={spotlight} className="flex h-full flex-col p-5 sm:p-6">
@@ -190,24 +275,19 @@ function EvaluationOutcomeCard({
         <span className="portal-pill decision-neutral">{badgeText}</span>
       </div>
 
-      {/* Real backend decision banner */}
+      {/* Primary security decision & policy explanation */}
       <div
         className="mt-4 rounded-xl border-2 p-4"
         style={{
-          borderColor: borderAccent,
+          borderColor: primaryOutcome.accentColor,
           backgroundColor: "var(--as-cream)",
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <DecisionChip decision={result.permission_decision} prefix="Decision" />
-            {isSimulatedBaseline && result.permission_decision === "allowed" ? (
-              <span className="portal-pill decision-neutral">Simulated</span>
-            ) : null}
-            <span className="portal-pill decision-neutral">
-              {result.executed ? "Executed" : "Not executed"}
-            </span>
-          </div>
+          <span className={`portal-pill ${primaryOutcome.pillClass} px-3 py-1 text-sm font-semibold`}>
+            {outcomeIcon}
+            <span>{primaryOutcome.label}</span>
+          </span>
           {result.event_id ? (
             <Link
               to={`/demo/audit-logs?selected=${result.event_id}`}
@@ -223,78 +303,21 @@ function EvaluationOutcomeCard({
         <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--as-ink)" }}>
           {result.reason}
         </p>
+
+        {result.policy_rule ? (
+          <p className="mt-2.5 text-xs" style={{ color: "var(--as-olive)" }}>
+            Security policy: <span className="font-medium" style={{ color: "var(--as-ink)" }}>{formatPolicyLabel(result.policy_rule)}</span>
+          </p>
+        ) : null}
       </div>
 
-      {/* Evaluation metadata grid */}
-      <dl className="mt-4 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
-        <div
-          className="rounded-lg border p-2.5"
-          style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
-        >
-          <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
-            Requested action
-          </dt>
-          <dd className="mt-1 font-mono font-semibold" style={{ color: "var(--as-ink)" }}>
-            {effectiveAction} ({result.action})
-          </dd>
-        </div>
-
-        <div
-          className="rounded-lg border p-2.5"
-          style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
-        >
-          <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
-            Human approval
-          </dt>
-          <dd className="mt-1 font-semibold" style={{ color: "var(--as-ink)" }}>
-            {requiresHumanApproval
-              ? result.pending_approval?.status === "pending"
-                ? "Required (pending review)"
-                : `Required (${result.pending_approval?.status ?? "processed"})`
-              : "Not required"}
-          </dd>
-        </div>
-
-        {result.evaluation_mode || result.policy_rule ? (
-          <>
-            <div
-              className="rounded-lg border p-2.5 sm:col-span-2"
-              style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
-            >
-              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
-                Evaluation mode &amp; policy rule
-              </dt>
-              <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono font-semibold" style={{ color: "var(--as-ink)" }}>
-                <span>{result.evaluation_mode ?? (isSimulatedBaseline ? "baseline_simulated" : "agentshield_protected")}</span>
-                <span aria-hidden="true" style={{ color: "var(--as-olive)" }}>·</span>
-                <span className="break-words">{result.policy_rule ?? "policy_evaluation"}</span>
-              </dd>
-            </div>
-          </>
-        ) : null}
-
-        <div
-          className="rounded-lg border p-2.5 sm:col-span-2"
-          style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
-        >
-          <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
-            Agent &amp; resource
-          </dt>
-          <dd className="mt-1 break-all font-mono" style={{ color: "var(--as-ink)" }}>
-            {result.agent_name || fallbackAgentName} → {result.resource || fallbackResource}
-          </dd>
-        </div>
-      </dl>
-
-      <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
-        Status: <code className="font-mono">{result.execution_status}</code>
-        {result.sent === false ? (
-          <>
-            {" "}
-            · Delivery: <code className="font-mono">sent: false</code> (simulation only)
-          </>
-        ) : null}
-        {" "}· {noSideEffectNote(effectiveAction)}
+      {/* Concise no-real-side-effect reassurance */}
+      <p
+        className="mt-3 flex items-center gap-1.5 text-xs font-medium"
+        style={{ color: "var(--as-olive)" }}
+      >
+        <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{noSideEffectNote(effectiveAction)}</span>
       </p>
 
       {extraNote ? (
@@ -338,7 +361,7 @@ function EvaluationOutcomeCard({
                     : "decision-deny"
               }`}
             >
-              {result.pending_approval.status}
+              {resolveApprovalBadgeLabel(result.pending_approval.status)}
             </span>
           </div>
 
@@ -364,7 +387,7 @@ function EvaluationOutcomeCard({
           {approvalPending && onApprovalDecision ? (
             <div className="space-y-2.5 pt-1">
               <p className="text-xs leading-relaxed" style={{ color: "var(--as-approval-ink)" }}>
-                Single-use token bound to the exact SHA-256 argument hash (10-minute TTL). Approving records the decision in Audit Logs and runs simulation only (<code className="font-mono">sent: false</code>).
+                Single-use token bound to the exact SHA-256 argument hash (10-minute TTL). Approving records the decision in Audit Logs and runs simulation only.
               </p>
               <div className="flex flex-wrap gap-2.5">
                 <button
@@ -402,7 +425,7 @@ function EvaluationOutcomeCard({
             </div>
           ) : (
             <p className="text-xs" style={{ color: "var(--as-olive)" }}>
-              Approval status: <strong style={{ color: "var(--as-ink)" }}>{result.pending_approval.status}</strong>. This token cannot be reused.
+              {resolveApprovalBadgeLabel(result.pending_approval.status)}. This single-use token cannot be reused.
             </p>
           )}
 
@@ -413,6 +436,114 @@ function EvaluationOutcomeCard({
           ) : null}
         </div>
       ) : null}
+
+      {/* Expandable Technical Details (collapsed by default) */}
+      <div
+        className="mt-4 rounded-xl border"
+        style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+      >
+        <button
+          type="button"
+          aria-expanded={showTechnicalDetails}
+          aria-controls={detailsPanelId}
+          onClick={() => setShowTechnicalDetails((prev) => !prev)}
+          className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-semibold"
+          style={{ color: "var(--as-olive)" }}
+        >
+          <span>Technical details</span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 transition-transform ${showTechnicalDetails ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+        {showTechnicalDetails ? (
+          <motion.dl
+            id={detailsPanelId}
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
+            className="grid grid-cols-1 gap-2 border-t px-3.5 py-3 text-xs sm:grid-cols-2"
+            style={{ borderColor: "var(--as-border)" }}
+          >
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Requested action
+              </dt>
+              <dd className="mt-0.5 font-mono" style={{ color: "var(--as-ink)" }}>
+                {effectiveAction} ({result.action})
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Backend decision
+              </dt>
+              <dd className="mt-0.5 font-mono" style={{ color: "var(--as-ink)" }}>
+                {result.permission_decision}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Executed
+              </dt>
+              <dd className="mt-0.5 font-mono" style={{ color: "var(--as-ink)" }}>
+                {String(result.executed)}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Execution status
+              </dt>
+              <dd className="mt-0.5 font-mono" style={{ color: "var(--as-ink)" }}>
+                {result.execution_status}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Simulated
+              </dt>
+              <dd className="mt-0.5 font-mono" style={{ color: "var(--as-ink)" }}>
+                {String(isSimulatedBaseline)}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Evaluation mode
+              </dt>
+              <dd className="mt-0.5 break-words font-mono" style={{ color: "var(--as-ink)" }}>
+                {result.evaluation_mode ?? (isSimulatedBaseline ? "baseline_simulated" : "agentshield_protected")}
+              </dd>
+            </div>
+            {result.policy_rule ? (
+              <div className="sm:col-span-2">
+                <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                  Policy rule
+                </dt>
+                <dd className="mt-0.5 break-words font-mono" style={{ color: "var(--as-ink)" }}>
+                  {result.policy_rule}
+                </dd>
+              </div>
+            ) : null}
+            <div className="sm:col-span-2">
+              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Agent &amp; resource
+              </dt>
+              <dd className="mt-0.5 break-all font-mono" style={{ color: "var(--as-ink)" }}>
+                {result.agent_name || fallbackAgentName} → {result.resource || fallbackResource}
+              </dd>
+            </div>
+            {result.sent === false ? (
+              <div className="sm:col-span-2">
+                <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                  Delivery
+                </dt>
+                <dd className="mt-0.5 font-mono" style={{ color: "var(--as-ink)" }}>
+                  sent: false (simulation only)
+                </dd>
+              </div>
+            ) : null}
+          </motion.dl>
+        ) : null}
+      </div>
 
       {result.event_id ? (
         <div className="mt-auto pt-4">
@@ -532,6 +663,28 @@ export function PermissionChecker() {
             : undefined,
       });
       const data = await response.json();
+      if (response.status === 410) {
+        const expiredReason = data.detail || "Approval request has expired.";
+        setScenarioComparison((prev) =>
+          prev
+            ? {
+                ...prev,
+                protected: {
+                  ...prev.protected,
+                  permission_decision: "expired",
+                  decision: "expired",
+                  reason: expiredReason,
+                  executed: false,
+                  execution_status: "expired",
+                  pending_approval: { ...pending, status: "expired" },
+                },
+              }
+            : prev,
+        );
+        setScenarioApprovalError(expiredReason);
+        await refreshEvents();
+        return;
+      }
       if (!response.ok) {
         throw new Error(data.detail || `Approval decision failed (HTTP ${response.status})`);
       }
@@ -626,6 +779,25 @@ export function PermissionChecker() {
             : undefined,
       });
       const data = await response.json();
+      if (response.status === 410) {
+        const expiredReason = data.detail || "Approval request has expired.";
+        setResult((previous) =>
+          previous
+            ? {
+                ...previous,
+                permission_decision: "expired",
+                decision: "expired",
+                reason: expiredReason,
+                executed: false,
+                execution_status: "expired",
+                pending_approval: { ...pending, status: "expired" },
+              }
+            : previous,
+        );
+        setApprovalError(expiredReason);
+        await refreshEvents();
+        return;
+      }
       if (!response.ok) {
         throw new Error(data.detail || `Approval decision failed (HTTP ${response.status})`);
       }
@@ -956,7 +1128,7 @@ export function PermissionChecker() {
                   </span>
                 </button>
                 <span className="text-xs" style={{ color: "var(--as-olive)" }}>
-                  Calls <code className="font-mono">POST /api/permissions/evaluate</code> for both modes and records real Audit Logs events.
+                  Runs a live security assessment for both modes and records activity in Audit Logs.
                 </span>
               </div>
 
@@ -999,8 +1171,7 @@ export function PermissionChecker() {
                     Live backend evaluation
                   </span>
                   <span style={{ color: "var(--as-ink)" }}>
-                    Scenario {scenarioComparison.scenarioId} · Both cards show verbatim{" "}
-                    <code className="font-mono">POST /api/permissions/evaluate</code> responses.
+                    Scenario {scenarioComparison.scenarioId} · Both cards reflect live security assessments.
                   </span>
                 </div>
                 <Link
@@ -1014,19 +1185,18 @@ export function PermissionChecker() {
               </div>
 
               {scenarioComparison.baseline.permission_decision === "allowed" &&
-              (scenarioComparison.protected.permission_decision === "blocked" ||
-                scenarioComparison.protected.permission_decision === "approval_required") ? (
+              scenarioComparison.protected.permission_decision !== "allowed" ? (
                 <div
                   className="flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs leading-relaxed"
                   style={{
                     borderColor:
-                      scenarioComparison.protected.permission_decision === "blocked"
-                        ? "var(--as-allow-ink)"
-                        : "var(--as-approval-ink)",
+                      resolvePrimaryOutcome(scenarioComparison.protected).tone === "approval"
+                        ? "var(--as-approval-ink)"
+                        : "var(--as-allow-ink)",
                     backgroundColor:
-                      scenarioComparison.protected.permission_decision === "blocked"
-                        ? "var(--as-allow-bg)"
-                        : "var(--as-approval-bg)",
+                      resolvePrimaryOutcome(scenarioComparison.protected).tone === "approval"
+                        ? "var(--as-approval-bg)"
+                        : "var(--as-allow-bg)",
                     color: "var(--as-ink)",
                   }}
                 >
@@ -1034,26 +1204,21 @@ export function PermissionChecker() {
                     className="mt-0.5 h-4 w-4 shrink-0"
                     style={{
                       color:
-                        scenarioComparison.protected.permission_decision === "blocked"
-                          ? "var(--as-allow-ink)"
-                          : "var(--as-approval-ink)",
+                        resolvePrimaryOutcome(scenarioComparison.protected).tone === "approval"
+                          ? "var(--as-approval-ink)"
+                          : "var(--as-allow-ink)",
                     }}
                     aria-hidden="true"
                   />
                   <p>
-                    <strong>Protection delta:</strong> Simulated unprotected Baseline would{" "}
-                    <span className="font-semibold">Allow</span>{" "}
-                    <code className="font-mono">{selectedScenario.requestedAction}</code> on{" "}
-                    <code className="font-mono">{selectedScenario.requestedResource}</code>, whereas
-                    AgentShield enforces{" "}
+                    <strong>Outcome comparison:</strong> Baseline is{" "}
                     <span className="font-semibold">
-                      {scenarioComparison.protected.outcome_label}
-                    </span>{" "}
-                    {scenarioComparison.protected.policy_rule ? (
-                      <>
-                        via <code className="font-mono">{scenarioComparison.protected.policy_rule}</code>
-                      </>
-                    ) : null}
+                      {resolvePrimaryOutcome(scenarioComparison.baseline).label}
+                    </span>
+                    , while AgentShield is{" "}
+                    <span className="font-semibold">
+                      {resolvePrimaryOutcome(scenarioComparison.protected).label}
+                    </span>
                     . {noSideEffectNote(selectedScenario.requestedAction)}
                   </p>
                 </div>
@@ -1072,8 +1237,9 @@ export function PermissionChecker() {
                     registryBlocksBothModes
                       ? `Backend note: "${selectedScenario.requestedAction}" was blocked in both modes by this backend instance.`
                       : scenarioComparison.baseline.permission_decision === "allowed" &&
-                          scenarioComparison.baseline.simulated
-                        ? `Simulation only: this card demonstrates what an unprotected agent would be allowed to attempt. ${noSideEffectNote(selectedScenario.requestedAction)}`
+                          scenarioComparison.baseline.policy_rule ===
+                            "baseline_unprotected_simulation"
+                        ? "Simulation only: shows what an unprotected agent without AgentShield policies would be allowed to attempt."
                         : undefined
                   }
                 />
@@ -1109,8 +1275,7 @@ export function PermissionChecker() {
               Custom permission test
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-              Manually evaluate any agent name, protection mode, action, and resource via{" "}
-              <code className="font-mono">POST /api/permissions/evaluate</code>.
+              Run a live security assessment for any agent name, protection mode, action, and resource.
             </p>
 
             <form onSubmit={(e) => void checkPermissions(e)} className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -1276,9 +1441,7 @@ export function PermissionChecker() {
           Permission Policy Overview
         </h2>
         <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-          Reflects the real AgentShield protected rules enforced by{" "}
-          <code className="font-mono">POST /api/permissions/evaluate</code> and{" "}
-          <code className="font-mono">_authorize_tool_call</code>. Baseline mode simulates an unprotected agent with no real execution.
+          Reflects the active security policies enforced by AgentShield. Baseline mode simulates an unprotected agent with no external execution.
         </p>
         <div className="mt-4 divide-y" style={{ borderColor: "var(--as-border)" }}>
           {POLICY_ROWS.map(([rule, status, pillClass]) => (

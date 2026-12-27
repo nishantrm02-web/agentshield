@@ -323,7 +323,7 @@ function PortalShell() {
                 color: "var(--as-on-charcoal-muted)",
               }}
             >
-              No external authentication is connected. Approvals and audit logs are stored locally in SQLite for demonstration only.
+              Demo environment using fictional data only. No external accounts are connected, and recorded activity remains local to this demo.
             </p>
           ) : null}
         </div>

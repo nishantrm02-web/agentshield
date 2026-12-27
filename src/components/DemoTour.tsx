@@ -68,9 +68,9 @@ export const DEMO_TOUR_STEPS: DemoTourStep[] = [
     id: "approval",
     title: "Human approval",
     description:
-      "Scenario 6 pauses outbound email drafts instead of running them automatically.",
+      "Scenario 6 pauses outbound email requests instead of sending them automatically.",
     detail:
-      "Approve or reject using a single-use, 10-minute token bound to the exact SHA-256 argument hash. Emails are always simulated (sent: false).",
+      "Approve or reject using a single-use, 10-minute approval token bound to the exact request. No real emails are ever sent.",
     route: "/demo/arena",
     targetSelector: '[data-tour="arena-scenario-6"]',
     icon: Clock3,
@@ -80,9 +80,9 @@ export const DEMO_TOUR_STEPS: DemoTourStep[] = [
     id: "audit-logs",
     title: "Audit Logs",
     description:
-      "Every threat scan, permission check, tool attempt, and approval transition is recorded in SQLite.",
+      "Every threat scan, permission decision, agent action, and approval outcome is recorded for review.",
     detail:
-      "Filter by tool, outcome, day, or search text. Outbound email bodies are intentionally omitted from stored logs.",
+      "Filter by activity type, outcome, date, or keyword. Email message bodies are intentionally excluded from stored records.",
     route: "/demo/audit-logs",
     targetSelector: '[data-tour="nav-audit-logs"]',
     icon: ScrollText,
@@ -92,9 +92,9 @@ export const DEMO_TOUR_STEPS: DemoTourStep[] = [
     id: "permission-checker",
     title: "Permission Checker",
     description:
-      "Test backend tool policies directly—independent of prompt-injection detection.",
+      "Test security policies directly—independent of prompt-injection detection.",
     detail:
-      "Check how read_file, lookup_notes, and send_email behave for both AgentShield and the unprotected baseline.",
+      "Compare how AgentShield and an unprotected baseline handle document access, external emails, financial transfers, and deletions.",
     route: "/demo/permission-checker",
     targetSelector: '[data-tour="nav-permission-checker"]',
     icon: ShieldCheck,
