@@ -10,6 +10,12 @@
   </p>
 
   <p>
+    <strong>Live Application:</strong>
+    <a href="https://agentshield-frontend-vfnm.onrender.com/">https://agentshield-frontend-vfnm.onrender.com/</a>
+  </p>
+
+  <p>
+    <a href="#screenshots--application-walkthrough">Screenshots</a> ·
     <a href="#5-system-architecture">Architecture</a> ·
     <a href="#4-key-features">Features</a> ·
     <a href="#9-installation-and-local-setup">Setup</a> ·
@@ -31,6 +37,7 @@
 2. [Problem Statement](#2-problem-statement)
 3. [Proposed Solution](#3-proposed-solution)
 4. [Key Features](#4-key-features)
+   - [Screenshots & Application Walkthrough](#screenshots--application-walkthrough)
 5. [System Architecture](#5-system-architecture)
 6. [Technology Stack](#6-technology-stack)
 7. [Security Design](#7-security-design)
@@ -113,6 +120,52 @@ Every feature below is implemented in the current repository:
 - **Tool Registry (`/demo/tools`):** Searchable, filterable view of the 3 registered tools (`read_file`, `lookup_notes`, `send_email`), their security boundaries, and recent related audit events.
 - **Public Homepage (`/`), How It's Built (`/how-its-built`), & Documentation (`/demo/docs`):** Public landing page with hero media, live interactive checkpoint preview, approach flowchart, committed evaluation report viewer (`public/checkpoint-evaluation.json`), and in-app technical docs.
 - **Guided Product Tour & Portal UX:** 7-step interactive walkthrough (`DemoTour.tsx`, replayable anytime via "Replay tour"), global search dialog (`Ctrl/Cmd+K`), and persistent light/dark theme toggle.
+
+---
+
+## Screenshots & Application Walkthrough
+
+Explore the **live application** at [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/) or browse the full application walkthrough below.
+
+### 1. Homepage
+Homepage – AgentShield's public introduction and core security proposition.
+
+![AgentShield Homepage](docs/screenshots/homepage.png)
+
+### 2. Attack vs Defence
+Attack vs Defence – Side-by-side comparison of unprotected and protected agent execution across six scenarios.
+
+![Attack vs Defence Arena](docs/screenshots/attack-vs-defence.png)
+
+### 3. Human Approval Gate
+Human Approval Gate – Demonstrates a sensitive external action held until human approval.
+
+![Human Approval Gate](docs/screenshots/approval-gate.png)
+
+### 4. Permission Checker
+Permission Checker – Demonstrates independent backend permission evaluation and approval enforcement.
+
+![Permission Checker](docs/screenshots/permission-checker.png)
+
+### 5. Audit Logs
+Audit Logs – Shows recorded security events, permission decisions and agent activity.
+
+![Audit Logs](docs/screenshots/audit-logs.png)
+
+### 6. Architecture
+Architecture – Seven-stage workflow from agent request to Audit Logs.
+
+![AgentShield Architecture Workflow](docs/screenshots/how-its-built-1.png)
+
+### 7. Supported Actions
+Supported Actions – Documents bounded tool actions and audit traceability.
+
+![Supported Actions](docs/screenshots/how-its-built-2.png)
+
+### 8. Evaluation Results
+Evaluation Results – Displays the six-case evaluation report and its recorded outcomes.
+
+![Six-Case Evaluation Results](docs/screenshots/how-its-built-3.png)
 
 ---
 
@@ -632,10 +685,10 @@ To regenerate this report locally:
 
 ## 13. Deployment
 
-No deployment manifests (such as `Dockerfile`, `render.yaml`, `vercel.json`, or `netlify.toml`) or verified live production URLs are currently committed to the repository.
+The frontend application is live at [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/). No deployment manifests (such as `Dockerfile`, `render.yaml`, `vercel.json`, or `netlify.toml`) are currently committed to the repository, and backend deployment details are still pending.
 
 - **Frontend API Fallback Note:** [`src/api.ts`](src/api.ts) contains a placeholder constant `DEFAULT_PROD_API_URL = "https://agentshield-api.onrender.com"` accompanied by the comment `// Replace with your deployed Render backend URL or set VITE_API_URL at build time.` This placeholder is **not** confirmed as a live deployment.
-- **Live Frontend URL:** *To be added*
+- **Live Frontend URL (Live Application):** [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/)
 - **Live Backend API URL:** *To be added*
 - **Deployment Platform(s):** *To be added*
 - **Deployment Procedure:** *To be added*
@@ -654,15 +707,10 @@ No deployment manifests (such as `Dockerfile`, `render.yaml`, `vercel.json`, or 
 | Logo (JPEG) | [`public/media/agentshield-logo.jpeg`](public/media/agentshield-logo.jpeg) | JPEG logo variant |
 | Hero background video | [`public/media/agentshield-hero.mp4`](public/media/agentshield-hero.mp4) | Background video used on the public homepage (`20 MB`) |
 
-### Demo Screenshots (Placeholders — Not Yet Captured)
-- **Public Homepage & Interactive Preview (`/`):** *[Screenshot placeholder — to be added]*
-- **Attack vs Defence Arena (`/demo/arena`):** *[Screenshot placeholder — to be added]*
-- **Human-in-the-Loop Approval Gate (Scenario 6):** *[Screenshot placeholder — to be added]*
-- **Permission Checker (`/demo/permission-checker`):** *[Screenshot placeholder — to be added]*
-- **Audit Logs (`/demo/audit-logs`):** *[Screenshot placeholder — to be added]*
-- **How It's Built & Evaluation Report (`/how-its-built`):** *[Screenshot placeholder — to be added]*
+### Application Screenshots & Live Links
+- **Full Screenshot Walkthrough (8 captures):** See [Screenshots & Application Walkthrough](#screenshots--application-walkthrough) above.
+- **Live Application URL:** [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/)
 - **Demo Video Link:** *To be added*
-- **Deployed Application Link:** *To be added*
 
 ---
 
@@ -677,7 +725,7 @@ No deployment manifests (such as `Dockerfile`, `render.yaml`, `vercel.json`, or 
 
 ### Collaborative Development
 
-AgentShield was designed and built by **Team Latented** through collaborative teamwork, shared discussions, joint implementation, and collective problem-solving. Both team members contributed equally across the project's planning, development, review, and refinement rather than splitting work into separate individual roles or responsibilities.
+AgentShield was developed collaboratively by both team members, with contributions across project development, implementation, testing, and documentation.
 
 ---
 
