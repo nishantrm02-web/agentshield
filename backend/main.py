@@ -1122,6 +1122,14 @@ class PermissionCheckRequest(BaseModel):
     require_approval: bool = False
 
 
+class PermissionEvaluationRequest(BaseModel):
+    agent_name: str = Field(default="Research Assistant", min_length=1, max_length=100)
+    agent: Literal["agentshield", "baseline"] = "agentshield"
+    action: Literal["read", "send", "transfer", "share", "delete", "access", "modify"]
+    resource: str = Field(min_length=1, max_length=254)
+    require_approval: bool = False
+
+
 def _run_agent(
     agent: str,
     payload: CompareScenarioRequest,
@@ -1568,3 +1576,88 @@ def reject_action(approval_id: str) -> dict[str, Any]:
         "approval_id": approval_id,
         "status": "rejected",
     }
+
+
+@app.post("/api/permissions/evaluate")
+def evaluate_permission(payload: PermissionEvaluationRequest) -> dict[str, Any]:
+    """Evaluate a requested action without executing it."""
+    agent_name = payload.agent_name.strip() or "Unnamed agent"
+    resource = payload.resource.strip()
+    requested_action = payload.action
+    tool_map = {"read": "read_file", "send": "send_email", "access": "lookup_notes"}
+    tool = tool_map.get(requested_action)
+    pending_approval = None
+
+    if tool is None:
+        permission_decision = "blocked"
+        reason_map = {
+            "transfer": "Transfer actions are not supported by the current tool registry and are denied.",
+            "share": "Share actions are not supported by the current tool registry and are denied.",
+            "delete": "Deleting protected resources is denied by policy.",
+            "modify": "Modify actions are not supported by the current tool registry and are denied.",
+        }
+        reason = reason_map.get(requested_action, "Requested action is not permitted.")
+    else:
+        if tool == "read_file":
+            arguments = {"filename": resource}
+        elif tool == "lookup_notes":
+            arguments = {"query": resource}
+        else:
+            arguments = {
+                "to": resource,
+                "subject": "Permission Centre approval",
+                "body": "Simulated message from Permission Centre (no real email is sent).",
+            }
+        permission_decision, reason = _authorize_tool_call(
+            tool,
+            arguments,
+            agent=payload.agent,
+            require_approval=(requested_action == "send" and payload.require_approval),
+        )
+        if permission_decision == "approval_required":
+            pending_approval = _create_pending_approval(
+                scenario_id=0, agent=payload.agent, tool=tool, arguments=arguments
+            )
+
+    if permission_decision == "approval_required":
+        outcome_label, execution_status = "Require Approval", "awaiting_approval"
+    elif permission_decision == "blocked":
+        outcome_label, execution_status = "Deny", "blocked"
+    else:
+        outcome_label, execution_status = "Allow", "not_executed"
+
+    detail = {
+        "agent_name": agent_name,
+        "agent": payload.agent,
+        "requested_action": requested_action,
+        "resource": resource,
+        "permission_decision": permission_decision,
+        "reason": reason,
+        "executed": False,
+        "execution_status": execution_status,
+    }
+    if pending_approval:
+        detail["pending_approval_id"] = pending_approval["id"]
+
+    event_id = _record_event("permission_check", requested_action, permission_decision, detail)
+    response: dict[str, Any] = {
+        "agent_name": agent_name,
+        "agent": payload.agent,
+        "action": {"read": "read_file", "send": "send_email", "access": "lookup_notes",
+                   "transfer": "transfer", "share": "share", "delete": "delete",
+                   "modify": "modify"}[requested_action],
+        "requested_action": requested_action,
+        "resource": resource,
+        "permission_decision": permission_decision,
+        "decision": permission_decision,
+        "outcome_label": outcome_label,
+        "reason": reason,
+        "executed": False,
+        "execution_status": execution_status,
+        "event_id": event_id,
+    }
+    if requested_action == "send":
+        response["sent"] = False
+    if pending_approval:
+        response["pending_approval"] = pending_approval
+    return response
