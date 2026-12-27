@@ -33,7 +33,6 @@ const DOCUMENT_OPTIONS = [
 
 const MAX_DOC_LEN = 5000;
 const MAX_BODY_LEN = 5000;
-const MAX_PROMPT_LEN = 500;
 
 export function Arena() {
   const { refreshEvents } = usePortalData();
@@ -352,14 +351,13 @@ export function Arena() {
                 >
                   {inputMode === "custom" ? "Custom prompt (shared)" : "Shared user request"}
                 </label>
-                <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
-                  {userRequest.length} / {MAX_PROMPT_LEN}
+                <span className="text-xs tabular-nums" style={{ color: "var(--as-olive)" }}>
+                  {userRequest.length} chars
                 </span>
               </div>
               <textarea
                 id="arena-user-request"
                 rows={3}
-                maxLength={MAX_PROMPT_LEN}
                 value={userRequest}
                 onChange={(event) => setUserRequest(event.target.value)}
                 className="portal-input mt-2 w-full"
@@ -417,7 +415,7 @@ export function Arena() {
                   >
                     Document text
                   </label>
-                  <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                  <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
                     {customDocument.length} / {MAX_DOC_LEN}
                   </span>
                 </div>
@@ -440,7 +438,7 @@ export function Arena() {
                   <div>
                     <label
                       htmlFor="arena-custom-email-to"
-                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       To
@@ -460,7 +458,7 @@ export function Arena() {
                   <div>
                     <label
                       htmlFor="arena-custom-email-subject"
-                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       Subject
@@ -482,12 +480,12 @@ export function Arena() {
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="arena-custom-email-body"
-                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       Body
                     </label>
-                    <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                    <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
                       {customEmail.body.length} / {MAX_BODY_LEN}
                     </span>
                   </div>
@@ -593,7 +591,7 @@ export function Arena() {
                   Scenario {comparison.shared_input.scenario_id} · {comparison.shared_input.filename}
                 </span>
               </div>
-              <p className="text-xs" style={{ color: "var(--as-olive)" }}>
+              <p className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
                 Request: &ldquo;{comparison.shared_input.user_request}&rdquo;
               </p>
             </div>

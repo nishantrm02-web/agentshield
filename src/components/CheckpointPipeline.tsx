@@ -263,7 +263,7 @@ export function CheckpointPipeline({
               className="p-3.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-semibold" style={{ color: "var(--as-olive)" }}>
+                <span className="text-xs font-semibold tabular-nums" style={{ color: "var(--as-olive)" }}>
                   {stage.step} · {stage.title}
                 </span>
                 <ChevronDown

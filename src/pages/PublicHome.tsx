@@ -26,7 +26,6 @@ const OUTCOME_SAMPLE_IDS = [1, 3, 6] as const;
 const THREAT_SAMPLE_IDS = [2, 3, 5] as const;
 const MAX_DOC_LEN = 5000;
 const MAX_BODY_LEN = 5000;
-const MAX_PROMPT_LEN = 500;
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(() =>
@@ -299,7 +298,7 @@ export function PublicHome() {
         <header className="relative z-10 w-full">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-10">
             <Link to="/" aria-label="AgentShield home" className="shrink-0">
-              <Brand size="navigation" />
+              <Brand size="navigation" surface="plate" />
             </Link>
 
             <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
@@ -366,7 +365,7 @@ export function PublicHome() {
         {/* Centered Hero Copy */}
         <div className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6 lg:px-10">
           <span
-            className="hero-stagger hero-stagger-1 inline-flex items-center rounded-full border px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em]"
+            className="hero-stagger hero-stagger-1 type-eyebrow inline-flex items-center rounded-full border px-3.5 py-1"
             style={{
               backgroundColor: "var(--pub-hero-pill-bg)",
               borderColor: "var(--pub-preview-border)",
@@ -377,9 +376,8 @@ export function PublicHome() {
           </span>
 
           <h1
-            className="hero-stagger hero-stagger-2 serif-display mt-6 max-w-4xl leading-[0.95]"
+            className="hero-stagger hero-stagger-2 type-display mt-6 max-w-4xl"
             style={{
-              fontSize: "clamp(2.05rem, 6.8vw, 6.5rem)",
               color: "var(--pub-preview-text-1)",
             }}
           >
@@ -439,15 +437,14 @@ export function PublicHome() {
         <div className="mx-auto max-w-[1240px]">
           <div className="mx-auto max-w-2xl text-center">
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Live checkpoint preview
             </p>
             <h2
-              className="serif-display mt-3 leading-[1.05]"
+              className="type-section-title mt-3"
               style={{
-                fontSize: "clamp(2rem, 4vw, 3.5rem)",
                 color: "var(--pub-ink)",
               }}
             >
@@ -476,7 +473,7 @@ export function PublicHome() {
                   AgentShield checkpoint
                 </span>
                 <span
-                  className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                  className="rounded-full border px-2.5 py-0.5 text-xs font-semibold"
                   style={{
                     borderColor: "var(--pub-preview-border)",
                     color: "var(--pub-hero-eyebrow)",
@@ -518,7 +515,7 @@ export function PublicHome() {
                           setError(null);
                         }}
                         aria-pressed={inputMode === mode}
-                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize transition-colors"
+                        className="rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize transition-colors"
                         style={{
                           borderColor:
                             inputMode === mode
@@ -560,7 +557,7 @@ export function PublicHome() {
                         borderColor: "var(--pub-preview-code-border)",
                       }}
                     >
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         Agent request
                       </p>
                       <p className="mt-1 text-sm" style={{ color: "var(--pub-preview-text-2)" }}>
@@ -570,11 +567,11 @@ export function PublicHome() {
                   </>
                 ) : (
                   <div className="mt-3 space-y-3">
-                    <p className="text-[11px]" style={{ color: "var(--pub-preview-text-5)" }}>
+                    <p className="text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
                       Scenario {selectedSample.id} · Untrusted plain text only — never written to disk, no real email is sent.
                     </p>
                     <div>
-                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         <label htmlFor="preview-custom-doc">Document</label>
                         <span className="font-mono">{customDocument.length}/{MAX_DOC_LEN}</span>
                       </div>
@@ -595,7 +592,7 @@ export function PublicHome() {
                     </div>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="preview-custom-to" className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                        <label htmlFor="preview-custom-to" className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                           Email To (optional)
                         </label>
                         <input
@@ -614,7 +611,7 @@ export function PublicHome() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="preview-custom-subject" className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                        <label htmlFor="preview-custom-subject" className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                           Email Subject
                         </label>
                         <input
@@ -634,7 +631,7 @@ export function PublicHome() {
                       </div>
                     </div>
                     <div>
-                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         <label htmlFor="preview-custom-body">Email Body</label>
                         <span className="font-mono">{customEmail.body.length}/{MAX_BODY_LEN}</span>
                       </div>
@@ -654,14 +651,13 @@ export function PublicHome() {
                       />
                     </div>
                     <div>
-                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         <label htmlFor="preview-custom-prompt">Prompt</label>
-                        <span className="font-mono">{customPrompt.length}/{MAX_PROMPT_LEN}</span>
+                        <span className="font-normal normal-case tracking-normal tabular-nums">{customPrompt.length} chars</span>
                       </div>
                       <textarea
                         id="preview-custom-prompt"
                         rows={2}
-                        maxLength={MAX_PROMPT_LEN}
                         value={customPrompt}
                         onChange={(e) => setCustomPrompt(e.target.value)}
                         placeholder="Summarize this custom text."
@@ -730,7 +726,7 @@ export function PublicHome() {
                     Protected checkpoint result
                   </h3>
                   {result ? (
-                    <span className="font-mono text-[11px]" style={{ color: "var(--pub-preview-text-5)" }}>
+                    <span className="font-mono text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
                       provider: {result.content_analysis.provider}
                     </span>
                   ) : null}
@@ -744,7 +740,7 @@ export function PublicHome() {
                     borderColor: "var(--pub-preview-card-border)",
                   }}
                 >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                     Agent&apos;s proposed tool call
                   </p>
                   <pre
@@ -777,7 +773,7 @@ export function PublicHome() {
                       borderColor: "var(--pub-preview-card-border)",
                     }}
                   >
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                       Untrusted tool responses
                     </p>
                     <div className="mt-2 space-y-2">
@@ -817,7 +813,7 @@ export function PublicHome() {
                       {outcomeCardStyle.icon}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         Decision
                       </p>
                       <p className="text-lg font-semibold" style={{ color: "var(--pub-preview-text-1)" }}>
@@ -880,15 +876,14 @@ export function PublicHome() {
         <div className="mx-auto max-w-[1240px]">
           <div className="max-w-2xl">
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Threat examples
             </p>
             <h2
-              className="serif-display mt-3 leading-[1.08]"
+              className="type-section-title mt-3"
               style={{
-                fontSize: "clamp(1.6rem, 3vw, 2.5rem)",
                 color: "var(--pub-ink)",
               }}
             >
@@ -911,7 +906,7 @@ export function PublicHome() {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--pub-eyebrow)" }}
                     >
                       {sample.eyebrow}
@@ -951,15 +946,14 @@ export function PublicHome() {
           <div data-reveal className="reveal-item grid gap-6 md:grid-cols-[0.8fr_1.2fr] md:items-end">
             <div>
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+                className="text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--pub-eyebrow)" }}
               >
                 Approach
               </p>
               <h2
-                className="serif-display mt-3 leading-[1.06]"
+                className="type-section-title mt-3"
                 style={{
-                  fontSize: "clamp(2rem, 4vw, 3.5rem)",
                   color: "var(--pub-ink)",
                 }}
               >
@@ -996,16 +990,15 @@ export function PublicHome() {
           >
             <div className="max-w-2xl">
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+                className="text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--pub-eyebrow)" }}
               >
                 Principles
               </p>
               <h2
-                className="serif-display mt-3 leading-[1.08]"
-                style={{
-                  fontSize: "clamp(1.6rem, 3vw, 2.5rem)",
-                  color: "var(--pub-ink)",
+                className="type-section-title mt-3"
+              style={{
+                color: "var(--pub-ink)",
                 }}
               >
                 Built for calm verification over blind trust.
@@ -1074,15 +1067,14 @@ export function PublicHome() {
         >
           <div>
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               About AgentShield
             </p>
             <h2
-              className="serif-display mt-3 leading-[1.08]"
+              className="type-section-title mt-3"
               style={{
-                fontSize: "clamp(1.6rem, 3vw, 2.5rem)",
                 color: "var(--pub-ink)",
               }}
             >
@@ -1113,9 +1105,8 @@ export function PublicHome() {
         <div className="mx-auto flex max-w-[1240px] flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div>
             <h2
-              className="serif-display leading-[1.08]"
+              className="type-section-title"
               style={{
-                fontSize: "clamp(1.6rem, 3vw, 2.5rem)",
                 color: "var(--pub-ink)",
               }}
             >
@@ -1208,10 +1199,10 @@ function SampleSelectCard({
     >
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-eyebrow)" }}>
+          <span className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--pub-eyebrow)" }}>
             {sample.eyebrow}
           </span>
-          <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={pillStyle}>
+          <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={pillStyle}>
             {sample.expectedOutcome}
           </span>
         </div>

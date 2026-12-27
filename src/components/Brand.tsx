@@ -1,36 +1,43 @@
-import { ShieldCheck } from "lucide-react";
-
 export interface BrandProps {
   size?: "navigation" | "footer" | "sidebar";
+  surface?: "auto" | "dark" | "plate";
   className?: string;
 }
 
-const SIZE_STYLES: Record<NonNullable<BrandProps["size"]>, string> = {
-  navigation: "w-[148px] sm:w-[176px] text-[1.05rem] sm:text-[1.18rem]",
-  footer: "w-[136px] text-[0.98rem] opacity-75",
-  sidebar: "w-[190px] text-[1.22rem]",
+const SIZE_CLASSES: Record<NonNullable<BrandProps["size"]>, string> = {
+  navigation: "h-7 w-auto sm:h-8",
+  footer: "h-7 w-auto",
+  sidebar: "h-8 w-auto sm:h-9",
 };
 
 /**
- * Fallback typographic wordmark used while src/components/agentshield-logo-serif.svg
- * is not yet supplied by the repository owner.
+ * Renders the exact supplied AgentShield logo asset without modification.
+ * Because the supplied file is an opaque-black-background JPEG with white text:
+ * - "dark" blends out the pure black background seamlessly on solid dark UI surfaces.
+ * - "plate" places it inside a subtle rounded dark badge over variable media/video.
+ * - "auto" uses a dark plate in light mode and blends seamlessly in dark mode.
  */
-export function Brand({ size = "navigation", className = "" }: BrandProps) {
-  const isFooter = size === "footer";
+export function Brand({ size = "navigation", surface, className = "" }: BrandProps) {
+  const resolvedSurface = surface ?? (size === "footer" ? "auto" : "dark");
+  const surfaceClass =
+    resolvedSurface === "plate"
+      ? "brand-mark-plate"
+      : resolvedSurface === "auto"
+        ? "brand-mark-surface"
+        : "brand-mark-dark";
 
   return (
     <span
-      className={`inline-flex items-center gap-2 font-serif leading-none tracking-[-0.04em] ${SIZE_STYLES[size]} ${className}`.trim()}
-      style={{
-        color: isFooter ? "var(--pub-ink)" : "var(--as-pale-sage)",
-      }}
+      className={`brand-mark inline-flex shrink-0 items-center leading-none ${surfaceClass} ${className}`.trim()}
     >
-      <ShieldCheck
-        className={isFooter ? "h-4 w-4 shrink-0" : "h-5 w-5 shrink-0"}
-        style={{ color: isFooter ? "var(--pub-ink)" : "var(--as-sage)" }}
-        aria-hidden="true"
+      <img
+        src="/media/agentshield-logo.jpeg"
+        alt="AgentShield"
+        width={1600}
+        height={404}
+        className={`brand-mark-img block object-contain ${SIZE_CLASSES[size]}`}
+        decoding="async"
       />
-      <span>AgentShield</span>
     </span>
   );
 }

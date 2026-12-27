@@ -378,15 +378,14 @@ export function HowItsBuilt() {
         {/* Intro Block */}
         <section className="max-w-3xl">
           <p
-            className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+            className="type-eyebrow"
             style={{ color: "var(--pub-eyebrow)" }}
           >
             Architecture &amp; verification
           </p>
           <h1
-            className="serif-display mt-3 leading-[1.03]"
+            className="type-page-title mt-3"
             style={{
-              fontSize: "clamp(2.1rem, 4.8vw, 4rem)",
               color: "var(--pub-ink)",
             }}
           >
@@ -403,14 +402,14 @@ export function HowItsBuilt() {
         <section className="space-y-6">
           <div>
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="type-eyebrow"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Architecture
             </p>
             <h2
-              className="serif-display mt-2 leading-[1.08]"
-              style={{ fontSize: "clamp(1.6rem, 3vw, 2.5rem)", color: "var(--pub-ink)" }}
+              className="type-section-title mt-2"
+              style={{ color: "var(--pub-ink)" }}
             >
               Seven stages from request to Audit Logs.
             </h2>
@@ -445,7 +444,7 @@ export function HowItsBuilt() {
                       }}
                     >
                       <span
-                        className="font-mono text-[10px] font-semibold"
+                        className="font-mono text-xs font-semibold"
                         style={{ color: "var(--pub-eyebrow)" }}
                       >
                         {stage.step}
@@ -485,7 +484,7 @@ export function HowItsBuilt() {
               }}
             >
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.16em]"
+                className="text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--pub-eyebrow)" }}
               >
                 Stage {selectedStage.step} · {selectedStage.label}
@@ -513,7 +512,7 @@ export function HowItsBuilt() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--pub-eyebrow)" }}
                     >
                       {card.badge}
@@ -556,14 +555,14 @@ export function HowItsBuilt() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+                className="text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--pub-eyebrow)" }}
               >
                 Repeatable local evaluation
               </p>
               <h2
-                className="serif-display mt-2 leading-[1.08]"
-                style={{ fontSize: "clamp(1.6rem, 3vw, 2.5rem)", color: "var(--pub-ink)" }}
+                className="type-section-title mt-2"
+              style={{ color: "var(--pub-ink)" }}
               >
                 Measured outcomes from backend.evaluate.
               </h2>
@@ -689,13 +688,13 @@ export function HowItsBuilt() {
                       }
                     >
                       <p
-                        className="text-[11px] font-semibold leading-snug"
+                        className="text-xs font-semibold leading-snug"
                         style={{ color: "var(--pub-muted-1)" }}
                       >
                         {metric.label}
                       </p>
                       <p
-                        className="serif-display mt-2 text-3xl leading-none"
+                        className="type-kpi mt-2"
                         style={{ color: "var(--pub-ink)" }}
                       >
                         {metric.value}
@@ -758,7 +757,7 @@ export function HowItsBuilt() {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                            className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
                             style={
                               testCase.passed
                                 ? {
@@ -859,14 +858,14 @@ export function HowItsBuilt() {
         <section className="space-y-6">
           <div>
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Known boundaries
             </p>
             <h2
-              className="serif-display mt-2 leading-[1.08]"
-              style={{ fontSize: "clamp(1.6rem, 3vw, 2.5rem)", color: "var(--pub-ink)" }}
+              className="type-section-title mt-2"
+              style={{ color: "var(--pub-ink)" }}
             >
               Explicit limitations of this local demo.
             </h2>
@@ -926,14 +925,14 @@ export function HowItsBuilt() {
         <section className="space-y-6">
           <div>
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Local setup
             </p>
             <h2
-              className="serif-display mt-2 leading-[1.08]"
-              style={{ fontSize: "clamp(1.6rem, 3vw, 2.5rem)", color: "var(--pub-ink)" }}
+              className="type-section-title mt-2"
+              style={{ color: "var(--pub-ink)" }}
             >
               Run the local demo.
             </h2>
@@ -1073,7 +1072,7 @@ function CommandBlock({
       >
         {commands}
       </pre>
-      <p aria-live="polite" className="mt-2 min-h-[1rem] text-[11px]" style={{ color: "var(--pub-preview-text-5)" }}>
+      <p aria-live="polite" className="mt-2 min-h-[1rem] text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
         {status}
       </p>
     </div>

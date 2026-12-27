@@ -144,7 +144,7 @@ export function Documentation() {
         <aside className="lg:sticky lg:top-[92px] lg:self-start">
           <Panel className="p-4">
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               On this page
@@ -396,7 +396,7 @@ export function Documentation() {
                       <button
                         type="button"
                         onClick={() => void handleCopy(block.key, block.commands)}
-                        className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium"
+                        className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
                         style={{
                           borderColor: "rgba(213, 219, 192, 0.25)",
                           color: "var(--as-pale-sage)",

@@ -178,7 +178,7 @@ export function GlobalSearchDialog({
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold">{item.label}</span>
                     <span
-                      className="text-[10px] uppercase tracking-[0.14em]"
+                      className="text-xs uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       {item.group}

@@ -200,7 +200,7 @@ export function ApproachFlowchart() {
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Allow
               </span>
-              <span className="text-[11px] font-medium">Runs tool</span>
+              <span className="text-xs font-medium">Runs tool</span>
             </button>
 
             <button
@@ -218,7 +218,7 @@ export function ApproachFlowchart() {
                 <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Human Approval
               </span>
-              <span className="text-[11px] font-medium">If approved</span>
+              <span className="text-xs font-medium">If approved</span>
             </button>
 
             <button
@@ -236,7 +236,7 @@ export function ApproachFlowchart() {
                 <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Deny
               </span>
-              <span className="text-[11px] font-medium">Stops here</span>
+              <span className="text-xs font-medium">Stops here</span>
             </button>
           </div>
 
@@ -274,7 +274,7 @@ export function ApproachFlowchart() {
         >
           <div>
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Selected stage
@@ -306,7 +306,7 @@ function FlowConnector({ note }: { note?: string }) {
       <ArrowDown className="h-4 w-4 lg:hidden" />
       <ArrowRight className="hidden h-4 w-4 lg:block" />
       {note ? (
-        <span className="max-w-[68px] text-center text-[10px] font-semibold leading-tight" style={{ color: "var(--pub-muted-2)" }}>
+        <span className="max-w-[88px] text-center text-xs font-medium leading-tight" style={{ color: "var(--pub-muted-2)" }}>
           {note}
         </span>
       ) : null}

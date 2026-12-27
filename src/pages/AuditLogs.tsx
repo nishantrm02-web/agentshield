@@ -381,18 +381,18 @@ export function AuditLogs() {
               }}
             >
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                className="type-eyebrow"
                 style={{ color: "var(--as-olive)" }}
               >
                 {card.label}
               </p>
               <p
-                className="mt-1.5 font-serif text-3xl leading-none"
+                className="type-kpi mt-2"
                 style={{ color: card.tone }}
               >
                 {card.count}
               </p>
-              <p className="mt-2 truncate text-[11px]" style={{ color: "var(--as-olive)" }}>
+              <p className="mt-2 truncate text-xs" style={{ color: "var(--as-olive)" }}>
                 {card.note}
               </p>
             </button>
@@ -406,7 +406,7 @@ export function AuditLogs() {
           <div>
             <label
               htmlFor="audit-logs-search"
-              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Search logs
@@ -435,7 +435,7 @@ export function AuditLogs() {
 
           <div>
             <p
-              className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Tool / Type
@@ -453,7 +453,7 @@ export function AuditLogs() {
 
           <div>
             <p
-              className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Outcome
@@ -471,7 +471,7 @@ export function AuditLogs() {
 
           <div>
             <p
-              className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Time window
@@ -636,7 +636,7 @@ export function AuditLogs() {
                             </span>
                           </span>
                           <span
-                            className="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium"
+                            className="rounded-md px-1.5 py-0.5 font-mono text-xs font-medium"
                             style={{
                               backgroundColor: "var(--as-cream)",
                               color: "var(--as-olive)",
@@ -659,7 +659,7 @@ export function AuditLogs() {
                         {formatEventTime(event.created_at)}
                       </span>
                       <span
-                        className="font-mono text-[11px]"
+                        className="font-mono text-xs"
                         style={{ color: "var(--as-olive)" }}
                       >
                         Event #{event.id}
@@ -690,7 +690,7 @@ export function AuditLogs() {
                             backgroundColor: "var(--as-cream)",
                           }}
                         >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                             Time
                           </p>
                           <p className="mt-1 font-mono text-xs" style={{ color: "var(--as-ink)" }}>
@@ -704,12 +704,12 @@ export function AuditLogs() {
                             backgroundColor: "var(--as-cream)",
                           }}
                         >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                             Decision
                           </p>
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <DecisionBadge event={event} />
-                            <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                            <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
                               ({event.decision})
                             </span>
                           </div>
@@ -721,7 +721,7 @@ export function AuditLogs() {
                             backgroundColor: "var(--as-cream)",
                           }}
                         >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                             Execution
                           </p>
                           <div className="mt-1">
@@ -735,7 +735,7 @@ export function AuditLogs() {
                             backgroundColor: "var(--as-cream)",
                           }}
                         >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                             Reason
                           </p>
                           <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-ink)" }}>
@@ -766,7 +766,7 @@ export function AuditLogs() {
                             style={{ borderColor: "var(--as-border)" }}
                           >
                             <dt
-                              className="text-[10px] font-semibold uppercase tracking-[0.14em]"
+                              className="text-xs font-semibold uppercase tracking-[0.12em]"
                               style={{ color: "var(--as-olive)" }}
                             >
                               {formatDetailKey(key)}

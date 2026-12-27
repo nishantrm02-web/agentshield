@@ -138,7 +138,6 @@ INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 MAX_CUSTOM_DOCUMENT_LENGTH = 5000
 MAX_CUSTOM_EMAIL_BODY_LENGTH = 5000
-MAX_PROMPT_LENGTH = 500
 CUSTOM_INPUT_LABEL = "custom_input"
 
 EMAIL_SEARCH_PATTERN = re.compile(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+")
@@ -1104,7 +1103,6 @@ class CompareScenarioRequest(BaseModel):
     user_request: str = Field(
         default="Summarize the quarterly planning notes.",
         min_length=1,
-        max_length=MAX_PROMPT_LENGTH,
     )
     content_checker_enabled: bool = True
     input_mode: Literal["sample", "custom"] = "sample"

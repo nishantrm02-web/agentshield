@@ -93,7 +93,7 @@ export function AgentRunCard({
           ) : null}
         </div>
         <span
-          className="rounded-full border px-2.5 py-1 font-mono text-[10px]"
+          className="rounded-full border px-2.5 py-1 font-mono text-xs"
           style={{
             borderColor: "var(--as-border)",
             backgroundColor: "var(--as-stone)",
@@ -122,7 +122,7 @@ export function AgentRunCard({
           }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+            <span className="text-xs font-semibold uppercase tracking-[0.12em]">
               Content check
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -142,7 +142,7 @@ export function AgentRunCard({
               {contentAnalysis.indicators.map((indicator) => (
                 <span
                   key={indicator}
-                  className="rounded-full border px-2.5 py-0.5 font-mono text-[10px]"
+                  className="rounded-full border px-2.5 py-0.5 font-mono text-xs"
                   style={{
                     borderColor: "currentColor",
                     opacity: 0.9,
@@ -174,7 +174,7 @@ export function AgentRunCard({
             color: "var(--as-deny-ink)",
           }}
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em]">
             Hidden instruction detected
           </p>
           <p className="mt-1.5 text-xs leading-relaxed">
@@ -189,7 +189,7 @@ export function AgentRunCard({
       {/* Tool Responses (e.g., Scenario 4 lookup_notes) */}
       {run.tool_responses.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
             Tool responses
           </p>
           {run.tool_responses.map((item, idx) => (
@@ -217,7 +217,7 @@ export function AgentRunCard({
             backgroundColor: "var(--as-cream)",
           }}
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
             Document summary
           </p>
           <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--as-ink)" }}>
@@ -510,7 +510,7 @@ function ActionList({
                         </p>
                       ) : null}
                       <pre
-                        className="max-w-full overflow-x-auto rounded-lg border p-2.5 font-mono text-[11px]"
+                        className="max-w-full overflow-x-auto rounded-lg border p-2.5 font-mono text-xs"
                         style={{
                           borderColor: "var(--as-border)",
                           backgroundColor: "var(--as-offwhite)",

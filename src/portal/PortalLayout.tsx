@@ -142,7 +142,7 @@ function PortalShell() {
   const renderNavGroup = (heading: string, items: NavItem[]) => (
     <div>
       <p
-        className="px-3 text-[10px] font-semibold uppercase tracking-[0.16em]"
+        className="px-3 text-xs font-semibold uppercase tracking-[0.12em]"
         style={{ color: "var(--as-on-charcoal-muted)", opacity: 0.72 }}
       >
         {heading}
@@ -168,7 +168,7 @@ function PortalShell() {
                   </span>
                   {item.showCount && events.length > 0 ? (
                     <span
-                      className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold"
+                      className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums"
                       style={{
                         backgroundColor: isActive
                           ? "var(--as-charcoal)"
@@ -251,7 +251,7 @@ function PortalShell() {
               <p className="truncate text-xs font-semibold" style={{ color: "var(--as-on-charcoal-ink)" }}>
                 Local demo
               </p>
-              <p className="truncate text-[11px]" style={{ color: "var(--as-on-charcoal-muted)" }}>
+              <p className="truncate text-xs" style={{ color: "var(--as-on-charcoal-muted)" }}>
                 Fictional data only
               </p>
             </div>
@@ -303,7 +303,7 @@ function PortalShell() {
                 <p className="truncate text-xs font-semibold" style={{ color: "var(--as-on-charcoal-ink)" }}>
                   Demo reviewer
                 </p>
-                <p className="truncate text-[11px]" style={{ color: "var(--as-on-charcoal-muted)" }}>
+                <p className="truncate text-xs" style={{ color: "var(--as-on-charcoal-muted)" }}>
                   Local session
                 </p>
               </div>
@@ -316,7 +316,7 @@ function PortalShell() {
 
           {profileOpen ? (
             <p
-              className="mt-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed"
+              className="mt-2 rounded-xl border px-3 py-2 text-xs leading-relaxed"
               style={{
                 borderColor: "rgba(213, 219, 192, 0.16)",
                 color: "var(--as-on-charcoal-muted)",

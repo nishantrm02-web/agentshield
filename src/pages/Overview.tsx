@@ -254,7 +254,7 @@ export function Overview() {
               })}
             </div>
 
-            <div className="mt-2 grid grid-cols-7 gap-2 px-1 text-center text-[11px]" style={{ color: "var(--as-olive)" }}>
+            <div className="mt-2 grid grid-cols-7 gap-2 px-1 text-center text-xs" style={{ color: "var(--as-olive)" }}>
               {buckets.map((bucket) => (
                 <span key={bucket.day} className="truncate">
                   {bucket.label}

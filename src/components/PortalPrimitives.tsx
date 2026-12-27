@@ -112,13 +112,13 @@ export function PageHeading({ eyebrow, title, description, action }: PageHeading
       <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p
-            className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+            className="type-eyebrow"
             style={{ color: "var(--pub-hero-eyebrow)" }}
           >
             {eyebrow}
           </p>
           <h1
-            className="mt-2 font-serif text-3xl leading-tight sm:text-4xl"
+            className="type-page-title mt-2"
             style={{ color: "var(--as-on-charcoal-ink)" }}
           >
             {title}
@@ -182,13 +182,13 @@ export function MetricCard({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p
-              className="text-xs font-medium uppercase tracking-[0.12em]"
+              className="type-eyebrow"
               style={{ color: "var(--as-olive)" }}
             >
               {label}
             </p>
             <p
-              className="mt-2 font-serif text-3xl leading-none"
+              className="type-kpi mt-2"
               style={{ color: "var(--as-ink)" }}
             >
               <CountUp value={value} />

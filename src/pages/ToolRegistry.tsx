@@ -147,7 +147,7 @@ export function ToolRegistry() {
           <div>
             <label
               htmlFor="tool-registry-search"
-              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Search tools
@@ -172,7 +172,7 @@ export function ToolRegistry() {
 
           <div>
             <p
-              className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Tool
@@ -223,7 +223,7 @@ export function ToolRegistry() {
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-mono text-base font-semibold" style={{ color: "var(--as-ink)" }}>
+                      <h2 className="text-base font-semibold" style={{ color: "var(--as-ink)" }}>
                         {tool.name}
                       </h2>
                       <span className="portal-pill decision-neutral">{tool.permissionLevel}</span>
@@ -248,7 +248,7 @@ export function ToolRegistry() {
                 >
                   <div>
                     <p
-                      className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       Backend rules
@@ -270,7 +270,7 @@ export function ToolRegistry() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <p
-                        className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+                        className="text-xs font-semibold uppercase tracking-[0.12em]"
                         style={{ color: "var(--as-olive)" }}
                       >
                         Recent matching decisions
@@ -313,13 +313,13 @@ export function ToolRegistry() {
                                 <p className="truncate font-semibold">
                                   {event.tool} · {event.action}
                                 </p>
-                                <p className="truncate text-[11px]" style={{ color: "var(--as-olive)" }}>
+                                <p className="truncate text-xs" style={{ color: "var(--as-olive)" }}>
                                   {formatEventAgent(event)} · {formatEventTarget(event)}
                                 </p>
                               </div>
                               <div className="flex shrink-0 items-center gap-2">
                                 <DecisionBadge event={event} />
-                                <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                                <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
                                   {formatEventTime(event.created_at)}
                                 </span>
                               </div>

@@ -352,7 +352,7 @@ export function PermissionChecker() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <p
-                className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+                className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--as-olive)" }}
               >
                 Agent
@@ -370,7 +370,7 @@ export function PermissionChecker() {
 
             <div>
               <p
-                className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+                className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--as-olive)" }}
               >
                 Action
@@ -387,7 +387,7 @@ export function PermissionChecker() {
           <div>
             <label
               htmlFor="permission-resource"
-              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Resource ({action === "read_file" ? "filename" : action === "lookup_notes" ? "query" : "recipient email"})
@@ -412,7 +412,7 @@ export function PermissionChecker() {
                       setRequireApproval(preset.requireApproval);
                     }
                   }}
-                  className="rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors"
+                  className="rounded-full border px-2.5 py-1 font-mono text-xs transition-colors"
                   style={{
                     borderColor:
                       resource === preset.value ? "var(--as-sage)" : "var(--as-border)",
@@ -524,7 +524,7 @@ export function PermissionChecker() {
                 className="rounded-xl border p-3"
                 style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-offwhite)" }}
               >
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                   Agent & action
                 </p>
                 <p className="mt-1 font-mono text-xs font-semibold" style={{ color: "var(--as-ink)" }}>
@@ -535,7 +535,7 @@ export function PermissionChecker() {
                 className="rounded-xl border p-3"
                 style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-offwhite)" }}
               >
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                   Resource
                 </p>
                 <p className="mt-1 break-all font-mono text-xs" style={{ color: "var(--as-ink)" }}>
@@ -546,7 +546,7 @@ export function PermissionChecker() {
                 className="rounded-xl border p-3"
                 style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-offwhite)" }}
               >
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                   Outcome
                 </p>
                 <p className="mt-1 text-xs font-semibold" style={{ color: "var(--as-ink)" }}>
@@ -588,7 +588,7 @@ export function PermissionChecker() {
 
                 <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                   <div>
-                    <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                    <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                       Action
                     </dt>
                     <dd className="font-mono" style={{ color: "var(--as-ink)" }}>
@@ -596,7 +596,7 @@ export function PermissionChecker() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                    <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                       Recipient
                     </dt>
                     <dd className="font-mono" style={{ color: "var(--as-ink)" }}>
@@ -604,7 +604,7 @@ export function PermissionChecker() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                    <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                       Expires
                     </dt>
                     <dd className="font-mono" style={{ color: "var(--as-ink)" }}>
@@ -612,7 +612,7 @@ export function PermissionChecker() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                    <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                       Approval ID
                     </dt>
                     <dd className="font-mono" style={{ color: "var(--as-ink)" }}>

@@ -58,7 +58,7 @@ export const DEMO_TOUR_STEPS: DemoTourStep[] = [
     description:
       "Keep all built-in samples, or switch Input source to Custom (paste text) to test your own content.",
     detail:
-      "Paste a document, an optional email draft (to, subject, body), and a prompt. Text stays in memory only, renders as plain text, and enforces 5,000 / 500 character limits.",
+      "Paste a document, an optional email draft (to, subject, body), and a prompt. Text stays in memory only, renders as plain text, and enforces the 5,000-character document and email body limits.",
     route: "/demo/arena",
     targetSelector: '[data-tour="arena-custom-source"]',
     icon: FileText,
@@ -398,7 +398,7 @@ export function DemoTour({ open, stepIndex, onStepChange, onClose }: DemoTourPro
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]"
+                  className="type-eyebrow tabular-nums"
                   style={{ color: "var(--as-olive)" }}
                 >
                   Step {safeIndex + 1} of {DEMO_TOUR_STEPS.length}
