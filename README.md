@@ -685,15 +685,31 @@ To regenerate this report locally:
 
 ## 13. Deployment
 
-The frontend application is live at [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/). No deployment manifests (such as `Dockerfile`, `render.yaml`, `vercel.json`, or `netlify.toml`) are currently committed to the repository, and backend deployment details are still pending.
+Both the frontend and backend services are deployed on **Render**. No deployment manifests (such as `Dockerfile`, `render.yaml`, `vercel.json`, or `netlify.toml`) are currently committed to the repository.
 
-- **Frontend API Fallback Note:** [`src/api.ts`](src/api.ts) contains a placeholder constant `DEFAULT_PROD_API_URL = "https://agentshield-api.onrender.com"` accompanied by the comment `// Replace with your deployed Render backend URL or set VITE_API_URL at build time.` This placeholder is **not** confirmed as a live deployment.
-- **Live Frontend URL (Live Application):** [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/)
-- **Live Backend API URL:** *To be added*
-- **Deployment Platform(s):** *To be added*
+- **Frontend (Render Static Site):** [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/)
+- **Backend (Render Web Service):** [https://agentshield-p69s.onrender.com/](https://agentshield-p69s.onrender.com/)
+- **Deployment Platform(s):** Render (Static Site for frontend, Web Service for backend)
 - **Deployment Procedure:** *To be added*
+- **Frontend API Fallback Note:** [`src/api.ts`](src/api.ts) contains a placeholder constant `DEFAULT_PROD_API_URL = "https://agentshield-api.onrender.com"` accompanied by the comment `// Replace with your deployed Render backend URL or set VITE_API_URL at build time.` That placeholder differs from the deployed Render backend URL listed above (`https://agentshield-p69s.onrender.com/`).
 - **Required Production Environment Variables:** `VITE_API_URL` (frontend build time), `ALLOWED_ORIGINS` (backend CORS for the deployed frontend origin), and optionally `GEMINI_API_KEY` / `GEMINI_MODEL`.
-- **Deployment Verification / Screenshot:** *To be added*
+
+### Deployment Evidence
+
+The screenshots below capture the Render **Deploys** dashboard views for both services. Together, both dashboards show:
+
+- **Live** service status.
+- Successful deployment history.
+- Deployment from the `main` branch.
+- Latest deployed commit `000b801`.
+
+> **Evidence Scope Note:** These screenshots provide deployment-dashboard evidence only. Detailed build logs were not captured, and this documentation does not claim production-grade status or independent verification beyond the visible dashboard state.
+
+#### Frontend — Render Static Site (`agentshield-frontend`)
+![Render Frontend Deployment Dashboard](docs/screenshots/render-frontend-deployment.png)
+
+#### Backend — Render Web Service (`AgentShield`)
+![Render Backend Deployment Dashboard](docs/screenshots/render-backend-deployment.png)
 
 ---
 
