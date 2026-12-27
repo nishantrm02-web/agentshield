@@ -396,7 +396,7 @@ export function Documentation() {
                       <button
                         type="button"
                         onClick={() => void handleCopy(block.key, block.commands)}
-                        className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
+                        className="ui-btn inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
                         style={{
                           borderColor: "rgba(213, 219, 192, 0.25)",
                           color: "var(--as-pale-sage)",

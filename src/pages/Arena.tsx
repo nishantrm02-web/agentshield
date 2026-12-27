@@ -525,7 +525,7 @@ export function Arena() {
             <button
               type="submit"
               disabled={busy || !userRequest.trim()}
-              className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+              className="ui-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm disabled:opacity-60"
               style={{
                 backgroundColor: "var(--as-sage)",
                 color: "var(--as-on-sage-ink)",
@@ -544,7 +544,7 @@ export function Arena() {
                 type="button"
                 disabled={busy}
                 onClick={handleReplay}
-                className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+                className="ui-btn inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
                 style={{
                   borderColor: "var(--as-border)",
                   backgroundColor: "var(--as-cream)",

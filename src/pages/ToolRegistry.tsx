@@ -129,7 +129,7 @@ export function ToolRegistry() {
         action={
           <Link
             to="/demo/permission-checker"
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+            className="ui-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
             style={{
               backgroundColor: "var(--as-sage)",
               color: "var(--as-on-sage-ink)",
@@ -213,7 +213,7 @@ export function ToolRegistry() {
               >
                 <div className="flex min-w-0 items-start gap-3">
                   <span
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                    className="ui-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
                     style={{
                       backgroundColor: "var(--as-stone)",
                       color: "var(--as-olive)",

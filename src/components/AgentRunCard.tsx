@@ -361,7 +361,7 @@ export function AgentRunCard({
                           onClick={() =>
                             onApprovalDecision(pending.id, "approve", pending)
                           }
-                          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-60"
+                          className="ui-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm disabled:opacity-60"
                           style={{
                             backgroundColor: "var(--as-allow-ink)",
                             color: "var(--as-allow-bg)",
@@ -380,7 +380,7 @@ export function AgentRunCard({
                           onClick={() =>
                             onApprovalDecision(pending.id, "reject", pending)
                           }
-                          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-60"
+                          className="ui-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm disabled:opacity-60"
                           style={{
                             backgroundColor: "var(--as-deny-ink)",
                             color: "var(--as-deny-bg)",

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { createPortal } from "react-dom";
+import { EASE_OUT } from "./MotionPrimitives.tsx";
 import { Check, ChevronDown } from "lucide-react";
 
 export interface PortalSelectOption {
@@ -206,13 +208,16 @@ export function PortalSelect({
       {open &&
         menuPosition &&
         createPortal(
-          <div
+          <motion.div
             ref={menuRef}
             id={listboxId}
             role="listbox"
             aria-label={label}
             data-flipped={menuPosition.flipped ? "true" : "false"}
             onKeyDown={handleKeyDown}
+            initial={{ opacity: 0, y: menuPosition.flipped ? 6 : -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.16, ease: EASE_OUT }}
             className="portal-select-menu"
             style={{
               top: menuPosition.top,
@@ -250,7 +255,7 @@ export function PortalSelect({
                 </button>
               );
             })}
-          </div>,
+          </motion.div>,
           document.body,
         )}
     </>

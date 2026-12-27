@@ -419,7 +419,7 @@ export function DemoTour({ open, stepIndex, onStepChange, onClose }: DemoTourPro
             type="button"
             onClick={onClose}
             aria-label="Skip tour"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors"
+            className="ui-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors"
             style={{
               borderColor: "var(--as-border)",
               backgroundColor: "var(--as-cream)",
@@ -492,7 +492,7 @@ export function DemoTour({ open, stepIndex, onStepChange, onClose }: DemoTourPro
               type="button"
               onClick={() => onStepChange(safeIndex - 1)}
               disabled={isFirst}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-45"
+              className="ui-btn inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-45"
               style={{
                 borderColor: "var(--as-border)",
                 backgroundColor: "var(--as-cream)",
@@ -513,7 +513,7 @@ export function DemoTour({ open, stepIndex, onStepChange, onClose }: DemoTourPro
                   onStepChange(safeIndex + 1);
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors"
+              className="ui-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors"
               style={{
                 backgroundColor: "var(--as-sage)",
                 color: "var(--as-on-sage-ink)",

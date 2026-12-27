@@ -10,7 +10,9 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Brand } from "../components/Brand.tsx";
+import { CountUp } from "../components/CountUp.tsx";
 import { InteractiveCard } from "../components/InteractiveCard.tsx";
+import { RevealSection } from "../components/MotionPrimitives.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import type { EvaluationCase, EvaluationReport } from "../types.ts";
 
@@ -376,6 +378,7 @@ export function HowItsBuilt() {
 
       <main className="mx-auto max-w-[1240px] space-y-16 px-4 py-12 sm:px-6 md:py-20">
         {/* Intro Block */}
+        <RevealSection>
         <section className="max-w-3xl">
           <p
             className="type-eyebrow"
@@ -397,8 +400,10 @@ export function HowItsBuilt() {
             Logs.
           </p>
         </section>
+        </RevealSection>
 
         {/* Architecture Section */}
+        <RevealSection>
         <section className="space-y-6">
           <div>
             <p
@@ -549,8 +554,10 @@ export function HowItsBuilt() {
             })}
           </div>
         </section>
+        </RevealSection>
 
         {/* Repeatable Local Evaluation Section */}
+        <RevealSection>
         <section className="space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -697,7 +704,11 @@ export function HowItsBuilt() {
                         className="type-kpi mt-2"
                         style={{ color: "var(--pub-ink)" }}
                       >
-                        {metric.value}
+                        {typeof metric.value === "number" ? (
+                          <CountUp value={metric.value} />
+                        ) : (
+                          metric.value
+                        )}
                       </p>
                     </InteractiveCard>
                   );
@@ -712,7 +723,7 @@ export function HowItsBuilt() {
                   <button
                     type="button"
                     onClick={() => setMetricFilter("all")}
-                    className="rounded-full border px-3.5 py-1.5 text-xs font-semibold"
+                    className="ui-btn rounded-full border px-3.5 py-1.5 text-xs font-semibold"
                     style={{
                       borderColor: "var(--pub-border-4)",
                       backgroundColor: "var(--pub-surface-elevated)",
@@ -853,8 +864,10 @@ export function HowItsBuilt() {
             </div>
           )}
         </section>
+        </RevealSection>
 
         {/* Known Boundaries / Limitations */}
+        <RevealSection>
         <section className="space-y-6">
           <div>
             <p
@@ -920,8 +933,10 @@ export function HowItsBuilt() {
             })}
           </div>
         </section>
+        </RevealSection>
 
         {/* Run the Local Demo */}
+        <RevealSection>
         <section className="space-y-6">
           <div>
             <p
@@ -976,6 +991,7 @@ export function HowItsBuilt() {
             </p>
           </div>
         </section>
+        </RevealSection>
       </main>
 
       {/* Footer */}

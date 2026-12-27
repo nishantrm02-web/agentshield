@@ -11,8 +11,10 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { useSearchParams } from "react-router-dom";
 import { CountUp } from "../components/CountUp.tsx";
+import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import {
   DecisionBadge,
   PageHeading,
@@ -674,8 +676,11 @@ export function AuditLogs() {
                   </button>
 
                   {isExpanded ? (
-                    <div
+                    <motion.div
                       id={`audit-event-detail-${event.id}`}
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: EASE_OUT }}
                       className="space-y-4 border-t px-4 py-4"
                       style={{
                         borderColor: "var(--as-border)",
@@ -781,7 +786,7 @@ export function AuditLogs() {
                           </div>
                         ))}
                       </dl>
-                    </div>
+                    </motion.div>
                   ) : null}
                 </div>
               );

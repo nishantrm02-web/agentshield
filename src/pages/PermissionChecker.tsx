@@ -13,8 +13,10 @@ import {
   Wrench,
   XCircle,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { API_URL } from "../api.ts";
+import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import {
   DecisionChip,
   PageHeading,
@@ -457,7 +459,7 @@ export function PermissionChecker() {
             <button
               type="submit"
               disabled={busy || !resource.trim()}
-              className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-60"
+              className="ui-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm disabled:opacity-60"
               style={{
                 backgroundColor: "var(--as-sage)",
                 color: "var(--as-on-sage-ink)",
@@ -489,7 +491,11 @@ export function PermissionChecker() {
         ) : null}
 
         {result && execBadge ? (
-          <div
+          <motion.div
+            key={`${result.event_id ?? "res"}-${result.resource}-${result.permission_decision}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: EASE_OUT }}
             aria-live="polite"
             className="mt-5 space-y-4 rounded-2xl border-2 p-5"
             style={{
@@ -631,7 +637,7 @@ export function PermissionChecker() {
                         type="button"
                         disabled={approvalBusy}
                         onClick={() => void handleApprovalDecision("approve")}
-                        className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-60"
+                        className="ui-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm disabled:opacity-60"
                         style={{
                           backgroundColor: "var(--as-allow-ink)",
                           color: "var(--as-offwhite)",
@@ -648,7 +654,7 @@ export function PermissionChecker() {
                         type="button"
                         disabled={approvalBusy}
                         onClick={() => void handleApprovalDecision("reject")}
-                        className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-60"
+                        className="ui-btn inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-60"
                         style={{
                           borderColor: "var(--as-deny-ink)",
                           backgroundColor: "var(--as-deny-bg)",
@@ -669,7 +675,7 @@ export function PermissionChecker() {
                 ) : null}
               </div>
             ) : null}
-          </div>
+          </motion.div>
         ) : null}
       </Panel>
 

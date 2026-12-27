@@ -465,9 +465,9 @@ export function PublicHome() {
         style={{ backgroundColor: "var(--pub-surface)" }}
       >
         <div className="mx-auto max-w-[1240px]">
-          <div className="mx-auto max-w-2xl text-center">
+          <RevealSection className="mx-auto max-w-2xl text-center">
             <p
-              className="text-xs font-semibold uppercase tracking-[0.12em]"
+              className="type-eyebrow"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Live checkpoint preview
@@ -480,19 +480,20 @@ export function PublicHome() {
             >
               Inspect the gate before anything executes.
             </h2>
-            <p className="mt-4 text-sm leading-relaxed sm:text-base" style={{ color: "var(--pub-muted-1)" }}>
+            <p className="mt-4 text-base leading-relaxed sm:text-[1.0625rem]" style={{ color: "var(--pub-muted-1)" }}>
               Choose a fictional sample below and run it through the local FastAPI checkpoint.
               No real emails are sent, and only allowlisted fixture documents can be read.
             </p>
-          </div>
+          </RevealSection>
 
-          <div
-            className="mt-10 overflow-hidden rounded-3xl border"
-            style={{
-              backgroundColor: "var(--pub-preview-bg)",
-              borderColor: "var(--pub-preview-border)",
-            }}
-          >
+          <RevealSection delay={0.08} className="mt-10">
+            <div
+              className="overflow-hidden rounded-3xl border"
+              style={{
+                backgroundColor: "var(--pub-preview-bg)",
+                borderColor: "var(--pub-preview-border)",
+              }}
+            >
             {/* Preview top bar */}
             <div
               className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
@@ -707,7 +708,7 @@ export function PublicHome() {
                     type="button"
                     onClick={runSelectedSample}
                     disabled={running || (inputMode === "custom" && !customPrompt.trim())}
-                    className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60"
+                    className="ui-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm disabled:opacity-60"
                     style={{
                       backgroundColor: "var(--pub-cta-bg)",
                       color: "var(--pub-cta-ink)",
@@ -874,23 +875,25 @@ export function PublicHome() {
                 </div>
               </div>
             </div>
-          </div>
+            </div>
+          </RevealSection>
 
           {/* Three outcomes, three sample cases */}
-          <div className="mt-8">
+          <div className="mt-10">
             <h3 className="text-sm font-semibold" style={{ color: "var(--pub-ink-soft)" }}>
               Three outcomes, three sample cases
             </h3>
-            <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <StaggerGrid className="mt-4 grid gap-4 md:grid-cols-3">
               {outcomeSamples.map((sample) => (
-                <SampleSelectCard
-                  key={sample.id}
-                  sample={sample}
-                  active={sample.id === selectedSampleId}
-                  onSelect={() => selectSample(sample.id, false)}
-                />
+                <StaggerItem key={sample.id} className="h-full">
+                  <SampleSelectCard
+                    sample={sample}
+                    active={sample.id === selectedSampleId}
+                    onSelect={() => selectSample(sample.id, false)}
+                  />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </div>
         </div>
       </section>
