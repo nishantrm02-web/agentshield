@@ -13,11 +13,13 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { API_URL } from "../api.ts";
 import { ApproachFlowchart } from "../components/ApproachFlowchart.tsx";
 import { Brand } from "../components/Brand.tsx";
 import { InteractiveCard } from "../components/InteractiveCard.tsx";
+import { EASE_OUT, RevealSection, StaggerGrid, StaggerItem } from "../components/MotionPrimitives.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { PRINCIPLES, getSampleById, type ScenarioSample } from "../data/samples.ts";
 import type { CheckpointResponse, CustomEmailDraft, ScenarioAction } from "../types.ts";
@@ -291,42 +293,49 @@ export function PublicHome() {
         <div
           aria-hidden="true"
           className="absolute inset-0"
-          style={{ backgroundColor: "var(--pub-hero-scrim)" }}
+          style={{
+            background:
+              "radial-gradient(ellipse at 50% 45%, rgba(10, 14, 10, 0.28) 0%, rgba(10, 14, 10, 0.58) 72%, rgba(10, 14, 10, 0.78) 100%), linear-gradient(180deg, rgba(10, 14, 10, 0.52) 0%, rgba(10, 14, 10, 0.22) 34%, rgba(10, 14, 10, 0.42) 78%, rgba(10, 14, 10, 0.76) 100%)",
+          }}
         />
 
         {/* Top Header */}
         <header className="relative z-10 w-full">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-10">
-            <Link to="/" aria-label="AgentShield home" className="shrink-0">
-              <Brand size="navigation" surface="plate" />
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-5 sm:px-8 sm:py-6 lg:px-12">
+            <Link
+              to="/"
+              aria-label="AgentShield home"
+              className="shrink-0 transition-opacity hover:opacity-90"
+            >
+              <Brand size="navigation" surface="hero" />
             </Link>
 
-            <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
+            <nav aria-label="Primary" className="hidden items-center md:flex md:gap-5 lg:gap-7">
               <a
                 href="#approach"
-                className="text-sm transition-opacity hover:opacity-100"
-                style={{ color: "var(--pub-preview-text-2)", opacity: 0.9 }}
+                className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+                style={{ color: "var(--pub-preview-text-1)", opacity: 0.88 }}
               >
                 Approach
               </a>
               <a
                 href="#principles"
-                className="text-sm transition-opacity hover:opacity-100"
-                style={{ color: "var(--pub-preview-text-2)", opacity: 0.9 }}
+                className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+                style={{ color: "var(--pub-preview-text-1)", opacity: 0.88 }}
               >
                 Principles
               </a>
               <a
                 href="#about"
-                className="text-sm transition-opacity hover:opacity-100"
-                style={{ color: "var(--pub-preview-text-2)", opacity: 0.9 }}
+                className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+                style={{ color: "var(--pub-preview-text-1)", opacity: 0.88 }}
               >
                 About
               </a>
               <Link
                 to="/how-its-built"
-                className="text-sm transition-opacity hover:opacity-100"
-                style={{ color: "var(--pub-preview-text-2)", opacity: 0.9 }}
+                className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+                style={{ color: "var(--pub-preview-text-1)", opacity: 0.88 }}
               >
                 How it&apos;s built
               </Link>
@@ -341,64 +350,85 @@ export function PublicHome() {
           {/* Mobile secondary nav bar */}
           <nav
             aria-label="Mobile primary"
-            className="flex items-center justify-between gap-2 overflow-x-auto border-t px-4 py-2.5 md:hidden"
+            className="flex items-center justify-between gap-3 overflow-x-auto border-t px-4 py-3 md:hidden"
             style={{
               borderColor: "rgba(213, 219, 192, 0.16)",
-              backgroundColor: "rgba(16, 20, 16, 0.55)",
+              backgroundColor: "rgba(16, 20, 16, 0.42)",
+              backdropFilter: "blur(6px)",
             }}
           >
-            <a href="#approach" className="whitespace-nowrap text-xs font-medium" style={{ color: "var(--pub-preview-text-2)" }}>
+            <a href="#approach" className="whitespace-nowrap text-xs font-medium sm:text-sm" style={{ color: "var(--pub-preview-text-1)" }}>
               Approach
             </a>
-            <a href="#principles" className="whitespace-nowrap text-xs font-medium" style={{ color: "var(--pub-preview-text-2)" }}>
+            <a href="#principles" className="whitespace-nowrap text-xs font-medium sm:text-sm" style={{ color: "var(--pub-preview-text-1)" }}>
               Principles
             </a>
-            <a href="#about" className="whitespace-nowrap text-xs font-medium" style={{ color: "var(--pub-preview-text-2)" }}>
+            <a href="#about" className="whitespace-nowrap text-xs font-medium sm:text-sm" style={{ color: "var(--pub-preview-text-1)" }}>
               About
             </a>
-            <Link to="/how-its-built" className="whitespace-nowrap text-xs font-medium" style={{ color: "var(--pub-preview-text-2)" }}>
+            <Link to="/how-its-built" className="whitespace-nowrap text-xs font-medium sm:text-sm" style={{ color: "var(--pub-preview-text-1)" }}>
               How it&apos;s built
             </Link>
           </nav>
         </header>
 
         {/* Centered Hero Copy */}
-        <div className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6 lg:px-10">
-          <span
-            className="hero-stagger hero-stagger-1 type-eyebrow inline-flex items-center rounded-full border px-3.5 py-1"
+        <div className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-5 py-20 text-center sm:px-8 sm:py-24 lg:px-12">
+          <motion.span
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE_OUT }}
+            className="type-eyebrow inline-flex items-center rounded-full border px-4 py-1.5 backdrop-blur-sm"
             style={{
-              backgroundColor: "var(--pub-hero-pill-bg)",
-              borderColor: "var(--pub-preview-border)",
+              backgroundColor: "rgba(16, 20, 16, 0.68)",
+              borderColor: "rgba(195, 208, 181, 0.34)",
               color: "var(--pub-hero-eyebrow)",
             }}
           >
             A checkpoint for the agent era
-          </span>
+          </motion.span>
 
-          <h1
-            className="hero-stagger hero-stagger-2 type-display mt-6 max-w-4xl"
+          <motion.h1
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.62, delay: 0.08, ease: EASE_OUT }}
+            className="type-display mt-7 max-w-5xl"
             style={{
               color: "var(--pub-preview-text-1)",
+              textShadow: "0 4px 28px rgba(0, 0, 0, 0.45)",
             }}
           >
             Trust the work.
             <br />
-            <span style={{ color: "var(--pub-hero-accent)" }}>Verify the action.</span>
-          </h1>
+            <span className="italic" style={{ color: "var(--pub-hero-accent)" }}>
+              Verify the action.
+            </span>
+          </motion.h1>
 
-          <p
-            className="hero-stagger hero-stagger-3 mt-6 max-w-2xl text-base leading-relaxed sm:text-lg"
-            style={{ color: "var(--pub-preview-text-3)" }}
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.58, delay: 0.16, ease: EASE_OUT }}
+            className="mt-7 max-w-2xl text-base leading-relaxed sm:text-lg md:text-[1.2rem] md:leading-[1.65]"
+            style={{
+              color: "var(--pub-preview-text-2)",
+              textShadow: "0 2px 16px rgba(0, 0, 0, 0.42)",
+            }}
           >
             AgentShield inspects untrusted documents and tool outputs, enforces explicit
             backend permission boundaries, and holds sensitive actions for human review
             before any tool runs.
-          </p>
+          </motion.p>
 
-          <div className="hero-stagger hero-stagger-4 mt-9 flex flex-wrap items-center justify-center gap-3">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.54, delay: 0.24, ease: EASE_OUT }}
+            className="mt-10 flex flex-wrap items-center justify-center gap-4"
+          >
             <Link
               to="/demo"
-              className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-colors"
+              className="group ui-btn inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-[0.9375rem] font-semibold shadow-lg"
               style={{
                 backgroundColor: "var(--pub-cta-bg)",
                 color: "var(--pub-cta-ink)",
@@ -411,20 +441,20 @@ export function PublicHome() {
               }}
             >
               <span>Enter the demo</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
             </Link>
             <a
               href="#approach"
-              className="inline-flex items-center gap-2 rounded-full border px-6 py-3 text-sm font-semibold transition-colors"
+              className="ui-btn inline-flex items-center gap-2 rounded-full border px-7 py-3.5 text-[0.9375rem] font-semibold backdrop-blur-sm"
               style={{
-                borderColor: "var(--pub-preview-border)",
-                backgroundColor: "var(--pub-hero-pill-bg)",
+                borderColor: "rgba(213, 219, 192, 0.34)",
+                backgroundColor: "rgba(16, 20, 16, 0.62)",
                 color: "var(--pub-preview-text-1)",
               }}
             >
               How it works
             </a>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -874,9 +904,9 @@ export function PublicHome() {
         }}
       >
         <div className="mx-auto max-w-[1240px]">
-          <div className="max-w-2xl">
+          <RevealSection className="max-w-2xl">
             <p
-              className="text-xs font-semibold uppercase tracking-[0.12em]"
+              className="type-eyebrow"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Threat examples
@@ -889,64 +919,65 @@ export function PublicHome() {
             >
               Realistic prompt-injection paths tested locally.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed sm:text-base" style={{ color: "var(--pub-muted-1)" }}>
+            <p className="mt-4 text-base leading-relaxed sm:text-[1.0625rem]" style={{ color: "var(--pub-muted-1)" }}>
               Select any threat case to load it into the checkpoint preview above and run the protected gate.
             </p>
-          </div>
+          </RevealSection>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <StaggerGrid className="mt-9 grid gap-5 md:grid-cols-3">
             {threatSamples.map((sample) => (
-              <InteractiveCard
-                key={sample.id}
-                variant="public"
-                pressed={sample.id === selectedSampleId}
-                onClick={() => selectSample(sample.id, true)}
-                className="flex h-full flex-col justify-between p-5"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="text-xs font-semibold uppercase tracking-[0.12em]"
-                      style={{ color: "var(--pub-eyebrow)" }}
-                    >
-                      {sample.eyebrow}
-                    </span>
-                    <ShieldAlert className="h-4 w-4 shrink-0" style={{ color: "var(--pub-fail-ink)" }} aria-hidden="true" />
-                  </div>
-                  <h3 className="mt-3 text-base font-semibold" style={{ color: "var(--pub-ink)" }}>
-                    {sample.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--pub-muted-1)" }}>
-                    {sample.summary}
-                  </p>
-                </div>
-                <span
-                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold"
-                  style={{ color: "var(--pub-link)" }}
+              <StaggerItem key={sample.id} className="h-full">
+                <InteractiveCard
+                  variant="public"
+                  pressed={sample.id === selectedSampleId}
+                  onClick={() => selectSample(sample.id, true)}
+                  className="group flex h-full flex-col justify-between p-6"
                 >
-                  Load in preview
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </InteractiveCard>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="type-eyebrow"
+                        style={{ color: "var(--pub-eyebrow)" }}
+                      >
+                        {sample.eyebrow}
+                      </span>
+                      <ShieldAlert className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" style={{ color: "var(--pub-fail-ink)" }} aria-hidden="true" />
+                    </div>
+                    <h3 className="mt-3 text-lg font-semibold leading-snug" style={{ color: "var(--pub-ink)" }}>
+                      {sample.title}
+                    </h3>
+                    <p className="mt-2.5 text-[0.9375rem] leading-relaxed" style={{ color: "var(--pub-muted-1)" }}>
+                      {sample.summary}
+                    </p>
+                  </div>
+                  <span
+                    className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold"
+                    style={{ color: "var(--pub-link)" }}
+                  >
+                    Load in preview
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+                  </span>
+                </InteractiveCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
       {/* 4. Approach — Responsive Flowchart */}
       <section
         id="approach"
-        className="border-t px-4 py-16 sm:px-6 md:py-20"
+        className="border-t px-4 py-16 sm:px-6 md:py-24"
         style={{
           backgroundColor: "var(--pub-approach-bg)",
           borderColor: "var(--pub-approach-border-top)",
         }}
       >
         <div className="mx-auto max-w-[1240px]">
-          <div data-reveal className="reveal-item grid gap-6 md:grid-cols-[0.8fr_1.2fr] md:items-end">
+          <RevealSection className="grid gap-6 md:grid-cols-[0.85fr_1.15fr] md:items-end">
             <div>
               <p
-                className="text-xs font-semibold uppercase tracking-[0.12em]"
+                className="type-eyebrow"
                 style={{ color: "var(--pub-eyebrow)" }}
               >
                 Approach
@@ -960,114 +991,113 @@ export function PublicHome() {
                 One checkpoint between intent and execution.
               </h2>
             </div>
-            <p className="text-sm leading-relaxed sm:text-base" style={{ color: "var(--pub-muted-1)" }}>
+            <p className="text-base leading-relaxed sm:text-[1.0625rem]" style={{ color: "var(--pub-muted-1)" }}>
               Untrusted documents and tool outputs stay separated from tool execution. Every
               proposed call passes threat detection and independent backend permission checks.
               Approved Tools run only after Allow or explicit human approval.
             </p>
-          </div>
+          </RevealSection>
 
-          <div data-reveal className="reveal-item mt-10">
+          <RevealSection delay={0.1} className="mt-10">
             <ApproachFlowchart />
-          </div>
+          </RevealSection>
         </div>
       </section>
 
       {/* 5. Principles */}
       <section
         id="principles"
-        className="px-4 py-16 sm:px-6 md:py-20"
+        className="px-4 py-16 sm:px-6 md:py-24"
         style={{ backgroundColor: "var(--pub-surface)" }}
       >
         <div className="mx-auto max-w-[1240px]">
-          <div
-            data-reveal
-            className="reveal-item rounded-3xl border p-6 sm:p-10"
-            style={{
-              backgroundColor: "var(--pub-surface-elevated)",
-              borderColor: "var(--pub-border-2)",
-            }}
-          >
-            <div className="max-w-2xl">
-              <p
-                className="text-xs font-semibold uppercase tracking-[0.12em]"
-                style={{ color: "var(--pub-eyebrow)" }}
-              >
-                Principles
-              </p>
-              <h2
-                className="type-section-title mt-3"
+          <RevealSection>
+            <div
+              className="rounded-3xl border p-6 sm:p-10"
               style={{
-                color: "var(--pub-ink)",
-                }}
-              >
-                Built for calm verification over blind trust.
-              </h2>
-            </div>
+                backgroundColor: "var(--pub-surface-elevated)",
+                borderColor: "var(--pub-border-2)",
+              }}
+            >
+              <div className="max-w-2xl">
+                <p
+                  className="type-eyebrow"
+                  style={{ color: "var(--pub-eyebrow)" }}
+                >
+                  Principles
+                </p>
+                <h2
+                  className="type-section-title mt-3"
+                  style={{
+                    color: "var(--pub-ink)",
+                  }}
+                >
+                  Built for calm verification over blind trust.
+                </h2>
+              </div>
 
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {PRINCIPLES.map((item) => {
-                const open = Boolean(expandedPrinciples[item.number]);
-                const panelId = `principle-${item.number}`;
-                return (
-                  <InteractiveCard
-                    key={item.number}
-                    variant="public"
-                    expanded={open}
-                    controls={panelId}
-                    onClick={() => togglePrinciple(item.number)}
-                    className="p-5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold" style={{ color: "var(--pub-eyebrow)" }}>
-                        {item.number}
-                      </span>
-                      <ChevronDown
-                        className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
-                        style={{ color: "var(--pub-muted-2)" }}
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <h3 className="mt-3 text-lg font-semibold" style={{ color: "var(--pub-ink)" }}>
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--pub-muted-1)" }}>
-                      {item.summary}
-                    </p>
-                    <div id={panelId} className="accordion-panel" data-open={open ? "true" : "false"}>
-                      <div className="accordion-inner">
-                        <p
-                          className="mt-3 border-t pt-3 text-xs leading-relaxed"
-                          style={{
-                            borderColor: "var(--pub-border-2)",
-                            color: "var(--pub-muted-3)",
-                          }}
-                        >
-                          {item.details}
+              <StaggerGrid className="mt-9 grid gap-5 md:grid-cols-3">
+                {PRINCIPLES.map((item) => {
+                  const open = Boolean(expandedPrinciples[item.number]);
+                  const panelId = `principle-${item.number}`;
+                  return (
+                    <StaggerItem key={item.number}>
+                      <InteractiveCard
+                        variant="public"
+                        expanded={open}
+                        controls={panelId}
+                        onClick={() => togglePrinciple(item.number)}
+                        className="p-6"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: "var(--pub-eyebrow)" }}>
+                            {item.number}
+                          </span>
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+                            style={{ color: "var(--pub-muted-2)" }}
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <h3 className="mt-3 text-xl font-semibold leading-snug" style={{ color: "var(--pub-ink)" }}>
+                          {item.title}
+                        </h3>
+                        <p className="mt-2.5 text-[0.9375rem] leading-relaxed" style={{ color: "var(--pub-muted-1)" }}>
+                          {item.summary}
                         </p>
-                      </div>
-                    </div>
-                  </InteractiveCard>
-                );
-              })}
+                        <div id={panelId} className="accordion-panel" data-open={open ? "true" : "false"}>
+                          <div className="accordion-inner">
+                            <p
+                              className="mt-3.5 border-t pt-3.5 text-sm leading-relaxed"
+                              style={{
+                                borderColor: "var(--pub-border-2)",
+                                color: "var(--pub-muted-3)",
+                              }}
+                            >
+                              {item.details}
+                            </p>
+                          </div>
+                        </div>
+                      </InteractiveCard>
+                    </StaggerItem>
+                  );
+                })}
+              </StaggerGrid>
             </div>
-          </div>
+          </RevealSection>
         </div>
       </section>
 
       {/* 6. About */}
       <section
         id="about"
-        className="px-4 py-12 sm:px-6 md:py-16"
+        className="px-4 py-14 sm:px-6 md:py-20"
         style={{ backgroundColor: "var(--pub-surface)" }}
       >
-        <div
-          data-reveal
-          className="reveal-item mx-auto grid max-w-[1240px] gap-6 md:grid-cols-[0.85fr_1.15fr] md:items-start"
-        >
+        <RevealSection className="mx-auto grid max-w-[1240px] gap-8 md:grid-cols-[0.85fr_1.15fr] md:items-start">
           <div>
             <p
-              className="text-xs font-semibold uppercase tracking-[0.12em]"
+              className="type-eyebrow"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               About AgentShield
@@ -1081,7 +1111,7 @@ export function PublicHome() {
               A local-first security boundary demonstration.
             </h2>
           </div>
-          <div className="space-y-4 text-sm leading-relaxed sm:text-base" style={{ color: "var(--pub-muted-1)" }}>
+          <div className="space-y-4 text-base leading-relaxed sm:text-[1.0625rem]" style={{ color: "var(--pub-muted-1)" }}>
             <p>
               AgentShield is a self-contained prototype built to show why AI agents need explicit
               execution boundaries rather than relying on system prompts alone. Even when an
@@ -1094,15 +1124,15 @@ export function PublicHome() {
               is ever connected.
             </p>
           </div>
-        </div>
+        </RevealSection>
       </section>
 
       {/* 7. Closing CTA Band */}
       <section
-        className="px-4 py-14 sm:px-6"
+        className="px-4 py-16 sm:px-6 md:py-20"
         style={{ backgroundColor: "var(--pub-closing-bg)" }}
       >
-        <div className="mx-auto flex max-w-[1240px] flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+        <RevealSection className="mx-auto flex max-w-[1240px] flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div>
             <h2
               className="type-section-title"
@@ -1112,22 +1142,22 @@ export function PublicHome() {
             >
               Compare baseline and protected runs side by side.
             </h2>
-            <p className="mt-2 text-sm" style={{ color: "var(--pub-muted-1)" }}>
+            <p className="mt-2.5 text-base" style={{ color: "var(--pub-muted-1)" }}>
               Open the local demo console to inspect every event, approval, and tool boundary.
             </p>
           </div>
           <Link
             to="/demo"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-colors"
+            className="group ui-btn inline-flex shrink-0 items-center gap-2.5 rounded-full px-7 py-3.5 text-[0.9375rem] font-semibold shadow-sm"
             style={{
               backgroundColor: "var(--pub-cta-bg)",
               color: "var(--pub-cta-ink)",
             }}
           >
             <span>Enter the demo</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
           </Link>
-        </div>
+        </RevealSection>
       </section>
 
       {/* 8. Footer */}

@@ -15,6 +15,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Brand } from "../components/Brand.tsx";
 import {
@@ -154,7 +155,7 @@ function PortalShell() {
               to={item.to}
               end={item.end}
               data-tour={item.tourId}
-              className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors"
+              className="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-[0.9375rem] font-medium transition-all duration-150 hover:translate-x-0.5"
               style={({ isActive }) => ({
                 backgroundColor: isActive ? "var(--as-sage)" : "transparent",
                 color: isActive ? "var(--as-on-sage-ink)" : "var(--as-pale-sage)",
@@ -168,7 +169,7 @@ function PortalShell() {
                   </span>
                   {item.showCount && events.length > 0 ? (
                     <span
-                      className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums"
+                      className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums transition-transform duration-150 group-hover:scale-105"
                       style={{
                         backgroundColor: isActive
                           ? "var(--as-charcoal)"
@@ -213,7 +214,7 @@ function PortalShell() {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation menu"
-            className="portal-icon-button absolute left-[276px] top-3 lg:hidden"
+            className="portal-icon-button absolute left-[286px] top-3 lg:hidden"
             style={{ backgroundColor: "var(--as-charcoal)" }}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -221,11 +222,11 @@ function PortalShell() {
         ) : null}
 
         <div
-          className="flex h-[76px] shrink-0 items-center border-b px-5"
+          className="flex h-[88px] shrink-0 items-center border-b px-5"
           style={{ borderColor: "rgba(213, 219, 192, 0.12)" }}
         >
-          <Link to="/" aria-label="AgentShield home">
-            <Brand size="sidebar" />
+          <Link to="/" aria-label="AgentShield home" className="transition-opacity hover:opacity-90">
+            <Brand size="sidebar" surface="dark" />
           </Link>
         </div>
 
@@ -388,16 +389,23 @@ function PortalShell() {
         </header>
 
         <main className="mx-auto w-full max-w-[1450px] flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">
-          <Routes>
-            <Route index element={<Overview />} />
-            <Route path="analysis" element={<SecurityAnalysis />} />
-            <Route path="arena" element={<Arena />} />
-            <Route path="audit-logs" element={<AuditLogs />} />
-            <Route path="permission-checker" element={<PermissionChecker />} />
-            <Route path="tools" element={<ToolRegistry />} />
-            <Route path="docs" element={<Documentation />} />
-            <Route path="*" element={<Overview />} />
-          </Routes>
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Routes>
+              <Route index element={<Overview />} />
+              <Route path="analysis" element={<SecurityAnalysis />} />
+              <Route path="arena" element={<Arena />} />
+              <Route path="audit-logs" element={<AuditLogs />} />
+              <Route path="permission-checker" element={<PermissionChecker />} />
+              <Route path="tools" element={<ToolRegistry />} />
+              <Route path="docs" element={<Documentation />} />
+              <Route path="*" element={<Overview />} />
+            </Routes>
+          </motion.div>
         </main>
       </div>
 

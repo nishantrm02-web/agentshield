@@ -10,7 +10,9 @@ import {
   Swords,
   ShieldCheck,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
+import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import { EventRow } from "../components/EventRow.tsx";
 import {
   MetricCard,
@@ -186,7 +188,7 @@ export function Overview() {
         <Panel className="min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Activity overview
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -225,8 +227,16 @@ export function Overview() {
                 }
 
                 return (
-                  <div
+                  <motion.div
                     key={bucket.day}
+                    initial={{ scaleY: 0, opacity: 0.4 }}
+                    animate={{ scaleY: 1, opacity: 1 }}
+                    transition={{
+                      duration: 0.5,
+                      delay: idx * 0.05,
+                      ease: EASE_OUT,
+                    }}
+                    style={{ transformOrigin: "bottom" }}
                     className="flex h-full flex-col items-center justify-end gap-1"
                   >
                     <div className="flex w-full max-w-[44px] flex-1 flex-col-reverse justify-start gap-0.5">
@@ -240,7 +250,7 @@ export function Overview() {
                             to={`/demo/audit-logs?decision=${seg.decision}&day=${bucket.day}`}
                             title={`${bucket.label}: ${value} ${seg.label}`}
                             aria-label={`${bucket.label}: ${value} ${seg.label}`}
-                            className="block w-full rounded-sm transition-opacity hover:opacity-80 focus-visible:opacity-100"
+                            className="block w-full rounded-sm transition-all duration-150 hover:scale-x-105 hover:opacity-85 focus-visible:opacity-100"
                             style={{
                               height: `${pct}%`,
                               backgroundColor: seg.barColor,
@@ -249,7 +259,7 @@ export function Overview() {
                         );
                       })}
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -282,7 +292,7 @@ export function Overview() {
                   </p>
                   <Link
                     to="/demo/arena"
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+                    className="ui-btn mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
                     style={{
                       backgroundColor: "var(--as-sage)",
                       color: "var(--as-on-sage-ink)",
@@ -300,7 +310,7 @@ export function Overview() {
         {/* Decision mix */}
         <Panel className="min-w-0 flex flex-col justify-between p-5 sm:p-6">
           <div>
-            <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+            <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
               Decision mix
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -312,7 +322,7 @@ export function Overview() {
                 <Link
                   key={row.decision}
                   to={`/demo/audit-logs?decision=${row.decision}&range=${range}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors"
+                  className="portal-interactive-card flex items-center justify-between gap-3 px-3.5 py-2.5"
                   style={{
                     borderColor: "var(--as-border)",
                     backgroundColor: "var(--as-cream)",
@@ -320,7 +330,7 @@ export function Overview() {
                   }}
                 >
                   <span className={`portal-pill ${row.toneClass}`}>{row.label}</span>
-                  <span className="font-mono text-sm font-semibold">{row.count}</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums">{row.count}</span>
                 </Link>
               ))}
             </div>
@@ -336,7 +346,7 @@ export function Overview() {
       <Panel className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+            <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
               Recent activity
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>

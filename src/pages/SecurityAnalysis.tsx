@@ -7,7 +7,9 @@ import {
   ShieldOff,
   Wrench,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
+import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import {
   MetricCard,
   PageHeading,
@@ -139,21 +141,21 @@ export function SecurityAnalysis() {
 
       {/* Recorded policy outcomes proportional bars */}
       <Panel className="p-5 sm:p-6">
-        <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+        <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
           Recorded policy outcomes
         </h2>
-        <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
+        <p className="mt-1 text-sm" style={{ color: "var(--as-olive)" }}>
           Relative horizontal bars scaled to the largest outcome count ({range}). Click any row to inspect matching Audit Logs.
         </p>
 
         <div className="mt-5 space-y-3">
-          {outcomeRows.map((row) => {
+          {outcomeRows.map((row, idx) => {
             const widthPct = row.count === 0 ? 0 : Math.max(4, (row.count / maxCount) * 100);
             return (
               <Link
                 key={row.decision}
                 to={`/demo/audit-logs?decision=${row.decision}&range=${range}`}
-                className="block rounded-xl border p-3.5 transition-colors"
+                className="portal-interactive-card block p-4"
                 style={{
                   borderColor: "var(--as-border)",
                   backgroundColor: "var(--as-cream)",
@@ -162,16 +164,18 @@ export function SecurityAnalysis() {
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className={`portal-pill ${row.pillClass}`}>{row.label}</span>
-                  <span className="font-mono text-sm font-semibold">{row.count}</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums">{row.count}</span>
                 </div>
                 <div
                   className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full"
                   style={{ backgroundColor: "var(--as-stone)" }}
                 >
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${widthPct}%` }}
+                    transition={{ duration: 0.55, delay: idx * 0.06, ease: EASE_OUT }}
+                    className="h-full rounded-full"
                     style={{
-                      width: `${widthPct}%`,
                       backgroundColor: row.barColor,
                     }}
                   />
@@ -184,7 +188,7 @@ export function SecurityAnalysis() {
 
       {/* Safeguards and evidence */}
       <section className="space-y-3">
-        <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+        <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
           Safeguards and evidence
         </h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

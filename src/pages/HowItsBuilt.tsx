@@ -303,37 +303,37 @@ export function HowItsBuilt() {
     <div className="public-shell">
       {/* Dark top bar matching PublicHome */}
       <header style={{ backgroundColor: "var(--pub-hero-canvas)" }}>
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-10">
-          <Link to="/" aria-label="AgentShield home" className="shrink-0">
-            <Brand size="navigation" />
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-5 sm:px-8 sm:py-6 lg:px-12">
+          <Link to="/" aria-label="AgentShield home" className="shrink-0 transition-opacity hover:opacity-90">
+            <Brand size="navigation" surface="dark" />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
+          <nav aria-label="Primary" className="hidden items-center md:flex md:gap-5 lg:gap-7">
             <Link
               to="/#approach"
-              className="text-sm transition-opacity hover:opacity-100"
-              style={{ color: "var(--pub-preview-text-2)", opacity: 0.85 }}
+              className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+              style={{ color: "var(--pub-preview-text-1)", opacity: 0.85 }}
             >
               Approach
             </Link>
             <Link
               to="/#principles"
-              className="text-sm transition-opacity hover:opacity-100"
-              style={{ color: "var(--pub-preview-text-2)", opacity: 0.85 }}
+              className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+              style={{ color: "var(--pub-preview-text-1)", opacity: 0.85 }}
             >
               Principles
             </Link>
             <Link
               to="/#about"
-              className="text-sm transition-opacity hover:opacity-100"
-              style={{ color: "var(--pub-preview-text-2)", opacity: 0.85 }}
+              className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+              style={{ color: "var(--pub-preview-text-1)", opacity: 0.85 }}
             >
               About
             </Link>
             <Link
               to="/how-its-built"
               aria-current="page"
-              className="text-sm font-semibold underline underline-offset-4"
+              className="whitespace-nowrap text-[0.9375rem] font-semibold underline underline-offset-4"
               style={{ color: "var(--pub-hero-eyebrow)" }}
             >
               How it&apos;s built

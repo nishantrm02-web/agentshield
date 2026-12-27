@@ -14,13 +14,10 @@ export default {
           "sans-serif",
         ],
         serif: [
-          "Inter",
-          "ui-sans-serif",
-          "system-ui",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          '"Segoe UI"',
-          "sans-serif",
+          '"Newsreader"',
+          "Georgia",
+          '"Times New Roman"',
+          "serif",
         ],
         mono: [
           "ui-monospace",

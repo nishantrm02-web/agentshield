@@ -172,7 +172,7 @@ export function Documentation() {
           {/* #checkpoint */}
           <section id="checkpoint" className="scroll-mt-24">
             <Panel className="p-5 sm:p-6">
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Checkpoint stages
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -234,7 +234,7 @@ export function Documentation() {
           {/* #decisions */}
           <section id="decisions" className="scroll-mt-24">
             <Panel className="p-5 sm:p-6">
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Decision types
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -274,7 +274,7 @@ export function Documentation() {
           {/* #scenarios */}
           <section id="scenarios" className="scroll-mt-24">
             <Panel className="p-5 sm:p-6">
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Arena scenarios
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -359,7 +359,7 @@ export function Documentation() {
             <Panel className="p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+                  <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                     Local setup
                   </h2>
                   <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -430,7 +430,7 @@ export function Documentation() {
           {/* #limitations */}
           <section id="limitations" className="scroll-mt-24">
             <Panel className="p-5 sm:p-6">
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Known limitations
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>

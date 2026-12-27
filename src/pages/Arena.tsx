@@ -7,10 +7,12 @@ import {
   Play,
   RotateCcw,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { API_URL } from "../api.ts";
 import { AgentRunCard } from "../components/AgentRunCard.tsx";
 import { InteractiveCard } from "../components/InteractiveCard.tsx";
+import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import { PageHeading, Panel } from "../components/PortalPrimitives.tsx";
 import { PortalSelect } from "../components/PortalSelect.tsx";
 import { SCENARIO_SAMPLES, getSampleById } from "../data/samples.ts";
@@ -299,11 +301,14 @@ export function Arena() {
               Select a scenario
             </p>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {SCENARIO_SAMPLES.map((sample) => {
+              {SCENARIO_SAMPLES.map((sample, idx) => {
                 const active = sample.id === scenarioId;
                 return (
-                  <div
+                  <motion.div
                     key={sample.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: idx * 0.04, ease: EASE_OUT }}
                     data-tour={sample.id === 6 ? "arena-scenario-6" : undefined}
                   >
                     <InteractiveCard
@@ -335,7 +340,7 @@ export function Arena() {
                         {sample.summary}
                       </p>
                     </InteractiveCard>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -571,7 +576,13 @@ export function Arena() {
 
       {/* Results Section */}
       {comparison ? (
-        <section className="space-y-4">
+        <motion.section
+          key={`${comparison.shared_input.scenario_id}-${comparison.agents.with_agentshield.document_sha256}`}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: EASE_OUT }}
+          className="space-y-4"
+        >
           {/* Verification Banner */}
           <div
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
@@ -626,7 +637,7 @@ export function Arena() {
               }
             />
           </div>
-        </section>
+        </motion.section>
       ) : null}
     </div>
   );

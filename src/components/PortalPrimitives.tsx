@@ -124,7 +124,7 @@ export function PageHeading({ eyebrow, title, description, action }: PageHeading
             {title}
           </h1>
           <p
-            className="mt-2 text-sm leading-relaxed"
+            className="mt-2.5 text-[0.9375rem] leading-relaxed sm:text-base"
             style={{ color: "var(--as-on-charcoal-muted)" }}
           >
             {description}
@@ -140,12 +140,20 @@ export interface PanelProps {
   children: ReactNode;
   className?: string;
   spotlight?: boolean;
+  clickable?: boolean;
 }
 
-export function Panel({ children, className = "", spotlight = false }: PanelProps) {
+export function Panel({
+  children,
+  className = "",
+  spotlight = false,
+  clickable = false,
+}: PanelProps) {
   return (
     <div
-      className={`portal-panel portal-enter ${spotlight ? "portal-protected" : ""} ${className}`.trim()}
+      className={`portal-panel portal-enter ${clickable ? "portal-panel-clickable" : ""} ${
+        spotlight ? "portal-protected" : ""
+      } ${className}`.trim()}
     >
       {children}
     </div>
@@ -177,8 +185,8 @@ export function MetricCard({
   to,
 }: MetricCardProps) {
   return (
-    <Link to={to} className="block focus-visible:rounded-[1.25rem]">
-      <Panel className="h-full p-5">
+    <Link to={to} className="group block focus-visible:rounded-[1.25rem]">
+      <Panel clickable className="h-full p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p

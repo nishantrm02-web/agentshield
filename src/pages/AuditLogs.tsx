@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
+import { CountUp } from "../components/CountUp.tsx";
 import {
   DecisionBadge,
   PageHeading,
@@ -390,7 +391,7 @@ export function AuditLogs() {
                 className="type-kpi mt-2"
                 style={{ color: card.tone }}
               >
-                {card.count}
+                <CountUp value={card.count} />
               </p>
               <p className="mt-2 truncate text-xs" style={{ color: "var(--as-olive)" }}>
                 {card.note}

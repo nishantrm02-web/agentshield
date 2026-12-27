@@ -334,7 +334,7 @@ export function PermissionChecker() {
       <Panel className="p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+            <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
               Evaluate a tool call
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -675,7 +675,7 @@ export function PermissionChecker() {
 
       {/* 3 expandable policy cards */}
       <section className="space-y-3">
-        <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+        <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
           Backend policy rules
         </h2>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -736,7 +736,7 @@ export function PermissionChecker() {
       <Panel className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+            <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
               Decision types
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
