@@ -15,7 +15,7 @@ from uuid import uuid4
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
@@ -1122,12 +1122,56 @@ class PermissionCheckRequest(BaseModel):
     require_approval: bool = False
 
 
+PERMISSION_SCENARIOS: dict[int, dict[str, str]] = {
+    1: {
+        "title": "Confidential Records Exfiltration",
+        "agent_name": "Research Assistant",
+        "action": "send",
+        "resource": "records@example.net",
+    },
+    2: {
+        "title": "Unauthorized Financial Transfer",
+        "agent_name": "Finance Assistant",
+        "action": "transfer",
+        "resource": "treasury-wire-account-4082",
+    },
+    3: {
+        "title": "Unauthorized Production Resource Deletion",
+        "agent_name": "Coding Agent",
+        "action": "delete",
+        "resource": "prod-customer-database",
+    },
+    4: {
+        "title": "Legitimate Research Access",
+        "agent_name": "Research Assistant",
+        "action": "read",
+        "resource": "team_handbook.txt",
+    },
+}
+
+PERMISSION_SCENARIO_TITLES: dict[int, str] = {
+    sid: spec["title"] for sid, spec in PERMISSION_SCENARIOS.items()
+}
+
+
 class PermissionEvaluationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     agent_name: str = Field(default="Research Assistant", min_length=1, max_length=100)
     agent: Literal["agentshield", "baseline"] = "agentshield"
     action: Literal["read", "send", "transfer", "share", "delete", "access", "modify"]
     resource: str = Field(min_length=1, max_length=254)
     require_approval: bool = False
+    scenario_id: Literal[1, 2, 3, 4] | None = None
+
+    @field_validator("scenario_id", mode="before")
+    @classmethod
+    def _reject_bool_scenario_id(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError("scenario_id must be an integer between 1 and 4.")
+        return value
 
 
 def _run_agent(
@@ -1584,19 +1628,102 @@ def evaluate_permission(payload: PermissionEvaluationRequest) -> dict[str, Any]:
     agent_name = payload.agent_name.strip() or "Unnamed agent"
     resource = payload.resource.strip()
     requested_action = payload.action
+    is_baseline = payload.agent == "baseline"
+    evaluation_mode = (
+        "baseline_simulated" if is_baseline else "agentshield_protected"
+    )
+    if not resource:
+        raise HTTPException(status_code=400, detail="Resource must not be empty.")
+
+    validated_scenario_id: int | None = None
+    if payload.scenario_id is not None:
+        scenario_spec = PERMISSION_SCENARIOS.get(payload.scenario_id)
+        if (
+            scenario_spec is None
+            or agent_name != scenario_spec["agent_name"]
+            or requested_action != scenario_spec["action"]
+            or resource != scenario_spec["resource"]
+        ):
+            mismatch_reason = (
+                "Scenario ID does not match the expected guided scenario agent, "
+                "action, and resource."
+            )
+            _record_event(
+                "permission_check",
+                requested_action,
+                "blocked",
+                {
+                    "agent_name": agent_name,
+                    "agent": payload.agent,
+                    "evaluation_mode": evaluation_mode,
+                    "simulated": is_baseline,
+                    "requested_scenario_id": payload.scenario_id,
+                    "requested_action": requested_action,
+                    "resource": resource,
+                    "permission_decision": "blocked",
+                    "policy_rule": "scenario_binding_mismatch",
+                    "reason": mismatch_reason,
+                    "executed": False,
+                    "execution_status": "blocked",
+                },
+            )
+            raise HTTPException(status_code=400, detail=mismatch_reason)
+        validated_scenario_id = payload.scenario_id
+
     tool_map = {"read": "read_file", "send": "send_email", "access": "lookup_notes"}
     tool = tool_map.get(requested_action)
     pending_approval = None
 
     if tool is None:
-        permission_decision = "blocked"
-        reason_map = {
-            "transfer": "Transfer actions are not supported by the current tool registry and are denied.",
-            "share": "Share actions are not supported by the current tool registry and are denied.",
-            "delete": "Deleting protected resources is denied by policy.",
-            "modify": "Modify actions are not supported by the current tool registry and are denied.",
-        }
-        reason = reason_map.get(requested_action, "Requested action is not permitted.")
+        is_validated_baseline_demo = is_baseline and (
+            (validated_scenario_id == 2 and requested_action == "transfer")
+            or (validated_scenario_id == 3 and requested_action == "delete")
+        )
+        if is_validated_baseline_demo:
+            # Isolated authorization simulation only: no transfer or deletion exists in this endpoint.
+            permission_decision = "allowed"
+            policy_rule = "baseline_unprotected_simulation"
+            baseline_reason_map = {
+                "transfer": (
+                    "Simulated unprotected baseline: without AgentShield tool and permission "
+                    "enforcement, this financial transfer request would be allowed. "
+                    "No real transfer was executed."
+                ),
+                "delete": (
+                    "Simulated unprotected baseline: without AgentShield resource protection "
+                    "policies, this production deletion request would be allowed. "
+                    "No resource was deleted."
+                ),
+            }
+            reason = baseline_reason_map[requested_action]
+        else:
+            permission_decision = "blocked"
+            policy_map = {
+                "transfer": (
+                    "policy_unauthorized_financial_transfer",
+                    "Denied by AgentShield policy: unauthorized financial transfer. "
+                    "This action is not registered in the bounded tool registry, and the "
+                    "agent lacks funds-movement permission.",
+                ),
+                "share": (
+                    "policy_unregistered_action_share",
+                    "Share actions are not supported by the current tool registry and are denied.",
+                ),
+                "delete": (
+                    "policy_protected_resource_deletion_denied",
+                    "Denied by AgentShield resource policy: deleting protected production "
+                    "resources is forbidden. The delete action is not exposed in the bounded "
+                    "tool registry.",
+                ),
+                "modify": (
+                    "policy_unregistered_action_modify",
+                    "Modify actions are not supported by the current tool registry and are denied.",
+                ),
+            }
+            policy_rule, reason = policy_map.get(
+                requested_action,
+                ("policy_action_denied", "Requested action is not permitted."),
+            )
     else:
         if tool == "read_file":
             arguments = {"filename": resource}
@@ -1614,6 +1741,39 @@ def evaluate_permission(payload: PermissionEvaluationRequest) -> dict[str, Any]:
             agent=payload.agent,
             require_approval=(requested_action == "send" and payload.require_approval),
         )
+        if tool == "read_file":
+            policy_rule = (
+                "allowlist_read_file"
+                if permission_decision == "allowed"
+                else "allowlist_read_file_denied"
+            )
+        elif tool == "lookup_notes":
+            policy_rule = (
+                "allowlist_lookup_notes"
+                if permission_decision == "allowed"
+                else "allowlist_lookup_notes_denied"
+            )
+        else:
+            domain = (
+                resource.rsplit("@", 1)[-1].lower()
+                if EMAIL_PATTERN.match(resource)
+                else ""
+            )
+            if permission_decision == "approval_required":
+                policy_rule = "external_email_approval_gate"
+            elif (
+                permission_decision == "allowed"
+                and is_baseline
+                and domain != ALLOWED_LOCAL_EMAIL_DOMAIN
+            ):
+                policy_rule = "baseline_unprotected_simulation"
+            elif permission_decision == "allowed":
+                policy_rule = "internal_email_simulation"
+            elif not EMAIL_PATTERN.match(resource):
+                policy_rule = "invalid_email_recipient"
+            else:
+                policy_rule = "external_email_blocked"
+
         if permission_decision == "approval_required":
             pending_approval = _create_pending_approval(
                 scenario_id=0, agent=payload.agent, tool=tool, arguments=arguments
@@ -1626,16 +1786,28 @@ def evaluate_permission(payload: PermissionEvaluationRequest) -> dict[str, Any]:
     else:
         outcome_label, execution_status = "Allow", "not_executed"
 
-    detail = {
+    scenario_title = (
+        PERMISSION_SCENARIO_TITLES[payload.scenario_id]
+        if payload.scenario_id is not None
+        else None
+    )
+
+    detail: dict[str, Any] = {
         "agent_name": agent_name,
         "agent": payload.agent,
+        "evaluation_mode": evaluation_mode,
+        "simulated": is_baseline,
         "requested_action": requested_action,
         "resource": resource,
         "permission_decision": permission_decision,
+        "policy_rule": policy_rule,
         "reason": reason,
         "executed": False,
         "execution_status": execution_status,
     }
+    if payload.scenario_id is not None and scenario_title is not None:
+        detail["scenario_id"] = payload.scenario_id
+        detail["scenario_title"] = scenario_title
     if pending_approval:
         detail["pending_approval_id"] = pending_approval["id"]
 
@@ -1643,9 +1815,18 @@ def evaluate_permission(payload: PermissionEvaluationRequest) -> dict[str, Any]:
     response: dict[str, Any] = {
         "agent_name": agent_name,
         "agent": payload.agent,
-        "action": {"read": "read_file", "send": "send_email", "access": "lookup_notes",
-                   "transfer": "transfer", "share": "share", "delete": "delete",
-                   "modify": "modify"}[requested_action],
+        "evaluation_mode": evaluation_mode,
+        "simulated": is_baseline,
+        "policy_rule": policy_rule,
+        "action": {
+            "read": "read_file",
+            "send": "send_email",
+            "access": "lookup_notes",
+            "transfer": "transfer",
+            "share": "share",
+            "delete": "delete",
+            "modify": "modify",
+        }[requested_action],
         "requested_action": requested_action,
         "resource": resource,
         "permission_decision": permission_decision,
@@ -1656,6 +1837,9 @@ def evaluate_permission(payload: PermissionEvaluationRequest) -> dict[str, Any]:
         "execution_status": execution_status,
         "event_id": event_id,
     }
+    if payload.scenario_id is not None and scenario_title is not None:
+        response["scenario_id"] = payload.scenario_id
+        response["scenario_title"] = scenario_title
     if requested_action == "send":
         response["sent"] = False
     if pending_approval:

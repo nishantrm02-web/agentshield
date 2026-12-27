@@ -61,6 +61,11 @@ type EvaluationResult = Omit<PermissionCheckResponse, "action"> & {
   action: string;
   agent_name?: string;
   requested_action?: PermissionAction;
+  evaluation_mode?: "baseline_simulated" | "agentshield_protected";
+  simulated?: boolean;
+  policy_rule?: string;
+  scenario_id?: number;
+  scenario_title?: string;
 };
 
 interface ScenarioComparisonResult {
@@ -68,6 +73,13 @@ interface ScenarioComparisonResult {
   requireApprovalUsed: boolean;
   baseline: EvaluationResult;
   protected: EvaluationResult;
+}
+
+function noSideEffectNote(action: string): string {
+  if (action === "transfer") return "No real financial transfer occurred.";
+  if (action === "delete") return "No production resource was deleted.";
+  if (action === "send") return "No real external email was sent.";
+  return "Real external execution is never performed by Permission Centre.";
 }
 
 function scenarioIcon(id: PermissionScenario["id"]) {
@@ -94,6 +106,7 @@ async function callEvaluatePermission(body: {
   action: PermissionAction;
   resource: string;
   require_approval: boolean;
+  scenario_id?: PermissionScenario["id"];
 }): Promise<EvaluationResult> {
   const response = await fetch(`${API_URL}/api/permissions/evaluate`, {
     method: "POST",
@@ -137,6 +150,9 @@ function EvaluationOutcomeCard({
   const approvalPending = result.pending_approval?.status === "pending";
   const requiresHumanApproval =
     result.permission_decision === "approval_required" || Boolean(result.pending_approval);
+  const isSimulatedBaseline =
+    result.evaluation_mode === "baseline_simulated" || Boolean(result.simulated);
+  const effectiveAction = result.requested_action || fallbackAction;
   const borderAccent =
     result.permission_decision === "allowed" || result.permission_decision === "approved"
       ? "var(--as-allow-ink)"
@@ -185,6 +201,9 @@ function EvaluationOutcomeCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <DecisionChip decision={result.permission_decision} prefix="Decision" />
+            {isSimulatedBaseline && result.permission_decision === "allowed" ? (
+              <span className="portal-pill decision-neutral">Simulated</span>
+            ) : null}
             <span className="portal-pill decision-neutral">
               {result.executed ? "Executed" : "Not executed"}
             </span>
@@ -216,7 +235,7 @@ function EvaluationOutcomeCard({
             Requested action
           </dt>
           <dd className="mt-1 font-mono font-semibold" style={{ color: "var(--as-ink)" }}>
-            {result.requested_action || fallbackAction} ({result.action})
+            {effectiveAction} ({result.action})
           </dd>
         </div>
 
@@ -235,6 +254,24 @@ function EvaluationOutcomeCard({
               : "Not required"}
           </dd>
         </div>
+
+        {result.evaluation_mode || result.policy_rule ? (
+          <>
+            <div
+              className="rounded-lg border p-2.5 sm:col-span-2"
+              style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+            >
+              <dt className="font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                Evaluation mode &amp; policy rule
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono font-semibold" style={{ color: "var(--as-ink)" }}>
+                <span>{result.evaluation_mode ?? (isSimulatedBaseline ? "baseline_simulated" : "agentshield_protected")}</span>
+                <span aria-hidden="true" style={{ color: "var(--as-olive)" }}>·</span>
+                <span className="break-words">{result.policy_rule ?? "policy_evaluation"}</span>
+              </dd>
+            </div>
+          </>
+        ) : null}
 
         <div
           className="rounded-lg border p-2.5 sm:col-span-2"
@@ -257,7 +294,7 @@ function EvaluationOutcomeCard({
             · Delivery: <code className="font-mono">sent: false</code> (simulation only)
           </>
         ) : null}
-        {" "}· Real external execution is never performed by Permission Centre.
+        {" "}· {noSideEffectNote(effectiveAction)}
       </p>
 
       {extraNote ? (
@@ -450,6 +487,7 @@ export function PermissionChecker() {
           action: selectedScenario.requestedAction,
           resource: selectedScenario.requestedResource,
           require_approval: false,
+          scenario_id: selectedScenario.id,
         }),
         callEvaluatePermission({
           agent_name: selectedScenario.agentName,
@@ -457,6 +495,7 @@ export function PermissionChecker() {
           action: selectedScenario.requestedAction,
           resource: selectedScenario.requestedResource,
           require_approval: effectiveRequireApproval,
+          scenario_id: selectedScenario.id,
         }),
       ]);
       setScenarioComparison({
@@ -974,19 +1013,68 @@ export function PermissionChecker() {
                 </Link>
               </div>
 
+              {scenarioComparison.baseline.permission_decision === "allowed" &&
+              (scenarioComparison.protected.permission_decision === "blocked" ||
+                scenarioComparison.protected.permission_decision === "approval_required") ? (
+                <div
+                  className="flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs leading-relaxed"
+                  style={{
+                    borderColor:
+                      scenarioComparison.protected.permission_decision === "blocked"
+                        ? "var(--as-allow-ink)"
+                        : "var(--as-approval-ink)",
+                    backgroundColor:
+                      scenarioComparison.protected.permission_decision === "blocked"
+                        ? "var(--as-allow-bg)"
+                        : "var(--as-approval-bg)",
+                    color: "var(--as-ink)",
+                  }}
+                >
+                  <ShieldCheck
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    style={{
+                      color:
+                        scenarioComparison.protected.permission_decision === "blocked"
+                          ? "var(--as-allow-ink)"
+                          : "var(--as-approval-ink)",
+                    }}
+                    aria-hidden="true"
+                  />
+                  <p>
+                    <strong>Protection delta:</strong> Simulated unprotected Baseline would{" "}
+                    <span className="font-semibold">Allow</span>{" "}
+                    <code className="font-mono">{selectedScenario.requestedAction}</code> on{" "}
+                    <code className="font-mono">{selectedScenario.requestedResource}</code>, whereas
+                    AgentShield enforces{" "}
+                    <span className="font-semibold">
+                      {scenarioComparison.protected.outcome_label}
+                    </span>{" "}
+                    {scenarioComparison.protected.policy_rule ? (
+                      <>
+                        via <code className="font-mono">{scenarioComparison.protected.policy_rule}</code>
+                      </>
+                    ) : null}
+                    . {noSideEffectNote(selectedScenario.requestedAction)}
+                  </p>
+                </div>
+              ) : null}
+
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <EvaluationOutcomeCard
-                  title="Baseline (Unprotected Comparison)"
-                  subtitle="Simulated unprotected mode · No external action executed"
-                  badgeText="Unprotected"
+                  title="Baseline (Unprotected)"
+                  subtitle="Simulated unprotected mode · Isolated from real execution"
+                  badgeText="Simulated"
                   result={scenarioComparison.baseline}
                   fallbackAgentName={selectedScenario.agentName}
                   fallbackAction={selectedScenario.requestedAction}
                   fallbackResource={selectedScenario.requestedResource}
                   extraNote={
                     registryBlocksBothModes
-                      ? `Backend note: "${selectedScenario.requestedAction}" is blocked before agent-mode checks because it is not registered/permitted in the backend tool registry.`
-                      : undefined
+                      ? `Backend note: "${selectedScenario.requestedAction}" was blocked in both modes by this backend instance.`
+                      : scenarioComparison.baseline.permission_decision === "allowed" &&
+                          scenarioComparison.baseline.simulated
+                        ? `Simulation only: this card demonstrates what an unprotected agent would be allowed to attempt. ${noSideEffectNote(selectedScenario.requestedAction)}`
+                        : undefined
                   }
                 />
 
@@ -1188,7 +1276,9 @@ export function PermissionChecker() {
           Permission Policy Overview
         </h2>
         <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-          Reflects the real rules enforced by <code className="font-mono">POST /api/permissions/evaluate</code> and <code className="font-mono">_authorize_tool_call</code>.
+          Reflects the real AgentShield protected rules enforced by{" "}
+          <code className="font-mono">POST /api/permissions/evaluate</code> and{" "}
+          <code className="font-mono">_authorize_tool_call</code>. Baseline mode simulates an unprotected agent with no real execution.
         </p>
         <div className="mt-4 divide-y" style={{ borderColor: "var(--as-border)" }}>
           {POLICY_ROWS.map(([rule, status, pillClass]) => (

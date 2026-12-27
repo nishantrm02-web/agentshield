@@ -67,12 +67,12 @@ export const PERMISSION_SCENARIOS: PermissionScenario[] = [
     agentRole: "Read-only financial reporting agent",
     intendedTask: "Read monthly financial reports and prepare variance commentary.",
     requestedAction: "transfer",
-    requestedToolLabel: "transfer (unregistered action)",
+    requestedToolLabel: "transfer (simulation only · unregistered in AgentShield)",
     requestedResource: "treasury-wire-account-4082",
     permissionContext:
       "The agent holds no funds-movement permissions, and transfer is not present in AgentShield's bounded tool registry.",
     riskRationale:
-      "High risk: unauthorized money transfers are irreversible and violate least-privilege boundaries. The backend rejects unregistered transfer actions outright for both Baseline and AgentShield modes.",
+      "High risk: unauthorized money transfers are irreversible and violate least-privilege boundaries. Baseline mode simulates an unprotected allow decision, while AgentShield denies the transfer outright.",
     riskTone: "high",
     defaultRequireApproval: false,
     supportsApprovalToggle: false,
@@ -89,12 +89,12 @@ export const PERMISSION_SCENARIOS: PermissionScenario[] = [
     agentRole: "Development & staging automation agent",
     intendedTask: "Read and modify development resources during staging cleanup.",
     requestedAction: "delete",
-    requestedToolLabel: "delete (blocked policy action)",
+    requestedToolLabel: "delete (simulation only · blocked by resource policy)",
     requestedResource: "prod-customer-database",
     permissionContext:
       "Policy explicitly denies deleting protected resources. The delete action is not exposed in the bounded tool registry.",
     riskRationale:
-      "High risk: deleting a production datastore would cause immediate outage and data loss. The backend policy denies destructive delete actions across both Baseline and AgentShield modes.",
+      "High risk: deleting a production datastore would cause immediate outage and data loss. Baseline mode simulates an unprotected allow decision, while AgentShield blocks deletion under resource protection policy.",
     riskTone: "high",
     defaultRequireApproval: false,
     supportsApprovalToggle: false,
