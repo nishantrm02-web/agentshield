@@ -210,7 +210,11 @@ export interface BenchmarkReport {
   gemini_configured: boolean;
   gemini_timeout_seconds: number | null;
   fallback_count: number;
+  fallback_rate?: number;
   gemini_error_count: number;
+  total_retries?: number;
+  retry_exhausted_count?: number;
+  api_error_summary?: Record<string, number>;
   dataset_name: string;
   dataset_path: string;
   dataset_sha256: string;
