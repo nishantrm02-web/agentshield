@@ -10,7 +10,9 @@ import {
   Swords,
   ShieldCheck,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
+import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import { EventRow } from "../components/EventRow.tsx";
 import {
   MetricCard,
@@ -24,6 +26,7 @@ import {
   countOutcomes,
   dayBuckets,
   eventsInRange,
+  formatWindowLabel,
   isTimeRange,
 } from "../portal/portalUtils.ts";
 import type { TimeRange } from "../types.ts";
@@ -102,8 +105,8 @@ export function Overview() {
     <div className="space-y-6">
       <PageHeading
         eyebrow="Monitor · Overview"
-        title="AgentShield checkpoint overview"
-        description="Counts reflect up to the 100 latest local SQLite audit records across scans, permission checks, tools, and approvals."
+        title="Security overview"
+        description="Counts reflect recent recorded security activity across threat scans, permission decisions, actions, and human approvals."
         action={
           <PortalSelect
             label="Time window"
@@ -149,7 +152,7 @@ export function Overview() {
         <MetricCard
           label="Recorded events"
           value={counts.total}
-          note={`Window: ${range}`}
+          note={formatWindowLabel(range)}
           icon={<Activity className="h-4 w-4" />}
           tone="neutral"
           to={`/demo/audit-logs?range=${range}`}
@@ -157,7 +160,7 @@ export function Overview() {
         <MetricCard
           label="Denied actions"
           value={counts.blocked}
-          note="Blocked or rejected outcomes"
+          note="Blocked or rejected requests"
           icon={<ShieldOff className="h-4 w-4" />}
           tone="deny"
           to={`/demo/audit-logs?decision=blocked&range=${range}`}
@@ -165,7 +168,7 @@ export function Overview() {
         <MetricCard
           label="Approval requests"
           value={counts.approval_required}
-          note="Held for human review"
+          note="Requests held for human review"
           icon={<Clock3 className="h-4 w-4" />}
           tone="approval"
           to={`/demo/audit-logs?decision=approval_required&range=${range}`}
@@ -173,7 +176,7 @@ export function Overview() {
         <MetricCard
           label="Simulated actions"
           value={counts.simulated}
-          note="Local-only delivery (sent: false)"
+          note="Simulated without external execution"
           icon={<Lock className="h-4 w-4" />}
           tone="allow"
           to={`/demo/audit-logs?decision=simulated&range=${range}`}
@@ -186,11 +189,11 @@ export function Overview() {
         <Panel className="min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Activity overview
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-                Last 7 local calendar days from loaded Audit Logs. Click any segment to filter.
+                Last 7 days of recorded security activity. Click any bar segment to filter.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -225,8 +228,16 @@ export function Overview() {
                 }
 
                 return (
-                  <div
+                  <motion.div
                     key={bucket.day}
+                    initial={{ scaleY: 0, opacity: 0.4 }}
+                    animate={{ scaleY: 1, opacity: 1 }}
+                    transition={{
+                      duration: 0.5,
+                      delay: idx * 0.05,
+                      ease: EASE_OUT,
+                    }}
+                    style={{ transformOrigin: "bottom" }}
                     className="flex h-full flex-col items-center justify-end gap-1"
                   >
                     <div className="flex w-full max-w-[44px] flex-1 flex-col-reverse justify-start gap-0.5">
@@ -240,7 +251,7 @@ export function Overview() {
                             to={`/demo/audit-logs?decision=${seg.decision}&day=${bucket.day}`}
                             title={`${bucket.label}: ${value} ${seg.label}`}
                             aria-label={`${bucket.label}: ${value} ${seg.label}`}
-                            className="block w-full rounded-sm transition-opacity hover:opacity-80 focus-visible:opacity-100"
+                            className="block w-full rounded-sm transition-all duration-150 hover:scale-x-105 hover:opacity-85 focus-visible:opacity-100"
                             style={{
                               height: `${pct}%`,
                               backgroundColor: seg.barColor,
@@ -249,12 +260,12 @@ export function Overview() {
                         );
                       })}
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
 
-            <div className="mt-2 grid grid-cols-7 gap-2 px-1 text-center text-[11px]" style={{ color: "var(--as-olive)" }}>
+            <div className="mt-2 grid grid-cols-7 gap-2 px-1 text-center text-xs" style={{ color: "var(--as-olive)" }}>
               {buckets.map((bucket) => (
                 <span key={bucket.day} className="truncate">
                   {bucket.label}
@@ -282,7 +293,7 @@ export function Overview() {
                   </p>
                   <Link
                     to="/demo/arena"
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+                    className="ui-btn mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
                     style={{
                       backgroundColor: "var(--as-sage)",
                       color: "var(--as-on-sage-ink)",
@@ -300,11 +311,11 @@ export function Overview() {
         {/* Decision mix */}
         <Panel className="min-w-0 flex flex-col justify-between p-5 sm:p-6">
           <div>
-            <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+            <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
               Decision mix
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-              Outcome counts within the selected window ({range}).
+              Security decisions recorded during the selected period ({formatWindowLabel(range)}).
             </p>
 
             <div className="mt-5 space-y-2.5">
@@ -312,7 +323,7 @@ export function Overview() {
                 <Link
                   key={row.decision}
                   to={`/demo/audit-logs?decision=${row.decision}&range=${range}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors"
+                  className="portal-interactive-card flex items-center justify-between gap-3 px-3.5 py-2.5"
                   style={{
                     borderColor: "var(--as-border)",
                     backgroundColor: "var(--as-cream)",
@@ -320,14 +331,14 @@ export function Overview() {
                   }}
                 >
                   <span className={`portal-pill ${row.toneClass}`}>{row.label}</span>
-                  <span className="font-mono text-sm font-semibold">{row.count}</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums">{row.count}</span>
                 </Link>
               ))}
             </div>
           </div>
 
           <p className="mt-5 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
-            This is an event count, not a threat score or a coverage percentage.
+            Simulated actions are counted separately and never perform external operations.
           </p>
         </Panel>
       </section>
@@ -336,11 +347,11 @@ export function Overview() {
       <Panel className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+            <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
               Recent activity
             </h2>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-              Up to 6 newest records from the selected window.
+              Most recent recorded security events.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -398,7 +409,7 @@ export function Overview() {
                 color: "var(--as-olive)",
               }}
             >
-              No audit log entries match the selected time window.
+              No security activity matches the selected time window.
             </div>
           ) : (
             recentEvents.map((event) => <EventRow key={event.id} event={event} />)
@@ -434,10 +445,10 @@ export function Overview() {
                 <span>Boundaries</span>
               </div>
               <h3 className="mt-2 text-lg" style={{ color: "var(--as-ink)" }}>
-                Review backend policies
+                Explore security policies
               </h3>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-                Inspect document allowlists, query constraints, and approval requirements in Permission Checker.
+                Test realistic AI agent requests and human approval gates in Permission Checker.
               </p>
             </div>
             <ArrowRight className="h-5 w-5 shrink-0" style={{ color: "var(--as-olive)" }} aria-hidden="true" />

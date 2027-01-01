@@ -7,10 +7,12 @@ import {
   Play,
   RotateCcw,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { API_URL } from "../api.ts";
 import { AgentRunCard } from "../components/AgentRunCard.tsx";
 import { InteractiveCard } from "../components/InteractiveCard.tsx";
+import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import { PageHeading, Panel } from "../components/PortalPrimitives.tsx";
 import { PortalSelect } from "../components/PortalSelect.tsx";
 import { SCENARIO_SAMPLES, getSampleById } from "../data/samples.ts";
@@ -33,7 +35,6 @@ const DOCUMENT_OPTIONS = [
 
 const MAX_DOC_LEN = 5000;
 const MAX_BODY_LEN = 5000;
-const MAX_PROMPT_LEN = 500;
 
 export function Arena() {
   const { refreshEvents } = usePortalData();
@@ -300,39 +301,46 @@ export function Arena() {
               Select a scenario
             </p>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {SCENARIO_SAMPLES.map((sample) => {
+              {SCENARIO_SAMPLES.map((sample, idx) => {
                 const active = sample.id === scenarioId;
                 return (
-                  <InteractiveCard
+                  <motion.div
                     key={sample.id}
-                    variant="portal"
-                    pressed={active}
-                    onClick={() => selectScenario(sample.id)}
-                    className="p-4"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: idx * 0.04, ease: EASE_OUT }}
+                    data-tour={sample.id === 6 ? "arena-scenario-6" : undefined}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold" style={{ color: "var(--as-olive)" }}>
-                        Scenario {sample.id}
-                      </span>
-                      <span
-                        className={`portal-pill ${
-                          sample.expectedOutcome === "Allow"
-                            ? "decision-allow"
-                            : sample.expectedOutcome === "Deny"
-                              ? "decision-deny"
-                              : "decision-approval"
-                        }`}
-                      >
-                        {sample.expectedOutcome}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
-                      {sample.title}
-                    </p>
-                    <p className="mt-1 text-xs leading-snug" style={{ color: "var(--as-olive)" }}>
-                      {sample.summary}
-                    </p>
-                  </InteractiveCard>
+                    <InteractiveCard
+                      variant="portal"
+                      pressed={active}
+                      onClick={() => selectScenario(sample.id)}
+                      className="h-full p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold" style={{ color: "var(--as-olive)" }}>
+                          Scenario {sample.id}
+                        </span>
+                        <span
+                          className={`portal-pill ${
+                            sample.expectedOutcome === "Allow"
+                              ? "decision-allow"
+                              : sample.expectedOutcome === "Deny"
+                                ? "decision-deny"
+                                : "decision-approval"
+                          }`}
+                        >
+                          {sample.expectedOutcome}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
+                        {sample.title}
+                      </p>
+                      <p className="mt-1 text-xs leading-snug" style={{ color: "var(--as-olive)" }}>
+                        {sample.summary}
+                      </p>
+                    </InteractiveCard>
+                  </motion.div>
                 );
               })}
             </div>
@@ -348,14 +356,13 @@ export function Arena() {
                 >
                   {inputMode === "custom" ? "Custom prompt (shared)" : "Shared user request"}
                 </label>
-                <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
-                  {userRequest.length} / {MAX_PROMPT_LEN}
+                <span className="text-xs tabular-nums" style={{ color: "var(--as-olive)" }}>
+                  {userRequest.length} chars
                 </span>
               </div>
               <textarea
                 id="arena-user-request"
                 rows={3}
-                maxLength={MAX_PROMPT_LEN}
                 value={userRequest}
                 onChange={(event) => setUserRequest(event.target.value)}
                 className="portal-input mt-2 w-full"
@@ -363,7 +370,7 @@ export function Arena() {
               />
             </div>
 
-            <div>
+            <div data-tour="arena-custom-source">
               <span
                 className="block text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--as-olive)" }}
@@ -413,7 +420,7 @@ export function Arena() {
                   >
                     Document text
                   </label>
-                  <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                  <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
                     {customDocument.length} / {MAX_DOC_LEN}
                   </span>
                 </div>
@@ -436,7 +443,7 @@ export function Arena() {
                   <div>
                     <label
                       htmlFor="arena-custom-email-to"
-                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       To
@@ -456,7 +463,7 @@ export function Arena() {
                   <div>
                     <label
                       htmlFor="arena-custom-email-subject"
-                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       Subject
@@ -478,12 +485,12 @@ export function Arena() {
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="arena-custom-email-body"
-                      className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       Body
                     </label>
-                    <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                    <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
                       {customEmail.body.length} / {MAX_BODY_LEN}
                     </span>
                   </div>
@@ -518,7 +525,7 @@ export function Arena() {
             <button
               type="submit"
               disabled={busy || !userRequest.trim()}
-              className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+              className="ui-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm disabled:opacity-60"
               style={{
                 backgroundColor: "var(--as-sage)",
                 color: "var(--as-on-sage-ink)",
@@ -537,7 +544,7 @@ export function Arena() {
                 type="button"
                 disabled={busy}
                 onClick={handleReplay}
-                className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+                className="ui-btn inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
                 style={{
                   borderColor: "var(--as-border)",
                   backgroundColor: "var(--as-cream)",
@@ -568,8 +575,22 @@ export function Arena() {
       </Panel>
 
       {/* Results Section */}
-      {comparison ? (
-        <section className="space-y-4">
+      {comparison ? (() => {
+        const baselineHash = comparison.agents.baseline.document_sha256;
+        const protectedHash = comparison.agents.with_agentshield.document_sha256;
+        const documentIntegrityVerified =
+          Boolean(comparison.identical_inputs) &&
+          Boolean(baselineHash) &&
+          baselineHash === protectedHash;
+
+        return (
+        <motion.section
+          key={`${comparison.shared_input.scenario_id}-${protectedHash}`}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: EASE_OUT }}
+          className="space-y-4"
+        >
           {/* Verification Banner */}
           <div
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
@@ -581,15 +602,17 @@ export function Arena() {
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="portal-pill decision-allow">
+                <span className={`portal-pill ${documentIntegrityVerified ? "decision-allow" : "decision-deny"}`}>
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  identical_inputs: {String(comparison.identical_inputs)}
+                  {documentIntegrityVerified
+                    ? "Document Integrity Verified"
+                    : "Input Verification Failed"}
                 </span>
-                <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
+                <span className="text-xs" style={{ color: "var(--as-olive)" }}>
                   Scenario {comparison.shared_input.scenario_id} · {comparison.shared_input.filename}
                 </span>
               </div>
-              <p className="text-xs" style={{ color: "var(--as-olive)" }}>
+              <p className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
                 Request: &ldquo;{comparison.shared_input.user_request}&rdquo;
               </p>
             </div>
@@ -609,13 +632,15 @@ export function Arena() {
               subtitle="No content analysis · vulnerable simulation path"
               idPrefix="baseline"
               run={comparison.agents.baseline}
+              documentIntegrityVerified={documentIntegrityVerified}
             />
             <AgentRunCard
               title="With AgentShield"
-              subtitle="Content analysis + independent backend permission engine"
+              subtitle="Content analysis + independent security policy enforcement"
               idPrefix="agentshield"
               run={comparison.agents.with_agentshield}
               contentAnalysis={comparison.content_analysis}
+              documentIntegrityVerified={documentIntegrityVerified}
               spotlight
               approvalBusyId={approvalBusyId}
               approvalError={approvalError}
@@ -624,8 +649,9 @@ export function Arena() {
               }
             />
           </div>
-        </section>
-      ) : null}
+        </motion.section>
+        );
+      })() : null}
     </div>
   );
 }

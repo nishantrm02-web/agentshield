@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronDown,
   Command,
+  Compass,
   HelpCircle,
   LayoutDashboard,
   Menu,
@@ -14,8 +15,14 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Brand } from "../components/Brand.tsx";
+import {
+  DemoTour,
+  hasSeenDemoTour,
+  markDemoTourSeen,
+} from "../components/DemoTour.tsx";
 import { GlobalSearchDialog } from "../components/GlobalSearchDialog.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { Arena } from "../pages/Arena.tsx";
@@ -33,6 +40,7 @@ interface NavItem {
   end?: boolean;
   icon: ReactNode;
   showCount?: boolean;
+  tourId?: string;
 }
 
 const MONITOR_NAV: NavItem[] = [
@@ -41,11 +49,13 @@ const MONITOR_NAV: NavItem[] = [
     to: "/demo",
     end: true,
     icon: <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    tourId: "nav-overview",
   },
   {
     label: "Attack vs Defence",
     to: "/demo/arena",
     icon: <Swords className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    tourId: "nav-arena",
   },
   {
     label: "Security Analysis",
@@ -57,11 +67,13 @@ const MONITOR_NAV: NavItem[] = [
     to: "/demo/audit-logs",
     icon: <ScrollText className="h-4 w-4 shrink-0" aria-hidden="true" />,
     showCount: true,
+    tourId: "nav-audit-logs",
   },
   {
     label: "Permission Checker",
     to: "/demo/permission-checker",
     icon: <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    tourId: "nav-permission-checker",
   },
 ];
 
@@ -94,8 +106,22 @@ function PortalShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState<boolean>(() => !hasSeenDemoTour());
+  const [tourStep, setTourStep] = useState<number>(0);
 
   const currentLabel = pageLabelForPath(location.pathname);
+
+  const openReplayTour = () => {
+    setSidebarOpen(false);
+    setSearchOpen(false);
+    setTourStep(0);
+    setTourOpen(true);
+  };
+
+  const closeTour = () => {
+    markDemoTourSeen();
+    setTourOpen(false);
+  };
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -117,7 +143,7 @@ function PortalShell() {
   const renderNavGroup = (heading: string, items: NavItem[]) => (
     <div>
       <p
-        className="px-3 text-[10px] font-semibold uppercase tracking-[0.16em]"
+        className="px-3 text-xs font-semibold uppercase tracking-[0.12em]"
         style={{ color: "var(--as-on-charcoal-muted)", opacity: 0.72 }}
       >
         {heading}
@@ -128,7 +154,8 @@ function PortalShell() {
             <NavLink
               to={item.to}
               end={item.end}
-              className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors"
+              data-tour={item.tourId}
+              className="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-[0.9375rem] font-medium transition-all duration-150 hover:translate-x-0.5"
               style={({ isActive }) => ({
                 backgroundColor: isActive ? "var(--as-sage)" : "transparent",
                 color: isActive ? "var(--as-on-sage-ink)" : "var(--as-pale-sage)",
@@ -142,7 +169,7 @@ function PortalShell() {
                   </span>
                   {item.showCount && events.length > 0 ? (
                     <span
-                      className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold"
+                      className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums transition-transform duration-150 group-hover:scale-105"
                       style={{
                         backgroundColor: isActive
                           ? "var(--as-charcoal)"
@@ -187,7 +214,7 @@ function PortalShell() {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation menu"
-            className="portal-icon-button absolute left-[276px] top-3 lg:hidden"
+            className="portal-icon-button absolute left-[286px] top-3 lg:hidden"
             style={{ backgroundColor: "var(--as-charcoal)" }}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -195,11 +222,11 @@ function PortalShell() {
         ) : null}
 
         <div
-          className="flex h-[76px] shrink-0 items-center border-b px-5"
+          className="flex h-[88px] shrink-0 items-center border-b px-5"
           style={{ borderColor: "rgba(213, 219, 192, 0.12)" }}
         >
-          <Link to="/" aria-label="AgentShield home">
-            <Brand size="sidebar" />
+          <Link to="/" aria-label="AgentShield home" className="transition-opacity hover:opacity-90">
+            <Brand size="sidebar" surface="dark" />
           </Link>
         </div>
 
@@ -225,7 +252,7 @@ function PortalShell() {
               <p className="truncate text-xs font-semibold" style={{ color: "var(--as-on-charcoal-ink)" }}>
                 Local demo
               </p>
-              <p className="truncate text-[11px]" style={{ color: "var(--as-on-charcoal-muted)" }}>
+              <p className="truncate text-xs" style={{ color: "var(--as-on-charcoal-muted)" }}>
                 Fictional data only
               </p>
             </div>
@@ -233,6 +260,22 @@ function PortalShell() {
 
           {renderNavGroup("Monitor", MONITOR_NAV)}
           {renderNavGroup("Explore", EXPLORE_NAV)}
+
+          <div>
+            <button
+              type="button"
+              onClick={openReplayTour}
+              className="flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+              style={{
+                borderColor: "rgba(213, 219, 192, 0.2)",
+                backgroundColor: "rgba(213, 219, 192, 0.06)",
+                color: "var(--as-pale-sage)",
+              }}
+            >
+              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">Replay tour</span>
+            </button>
+          </div>
         </div>
 
         {/* Bottom Profile Disclosure */}
@@ -261,7 +304,7 @@ function PortalShell() {
                 <p className="truncate text-xs font-semibold" style={{ color: "var(--as-on-charcoal-ink)" }}>
                   Demo reviewer
                 </p>
-                <p className="truncate text-[11px]" style={{ color: "var(--as-on-charcoal-muted)" }}>
+                <p className="truncate text-xs" style={{ color: "var(--as-on-charcoal-muted)" }}>
                   Local session
                 </p>
               </div>
@@ -274,13 +317,13 @@ function PortalShell() {
 
           {profileOpen ? (
             <p
-              className="mt-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed"
+              className="mt-2 rounded-xl border px-3 py-2 text-xs leading-relaxed"
               style={{
                 borderColor: "rgba(213, 219, 192, 0.16)",
                 color: "var(--as-on-charcoal-muted)",
               }}
             >
-              No external authentication is connected. Approvals and audit logs are stored locally in SQLite for demonstration only.
+              Demo environment using fictional data only. No external accounts are connected, and recorded activity remains local to this demo.
             </p>
           ) : null}
         </div>
@@ -309,7 +352,24 @@ function PortalShell() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <ThemeToggle tone="dark" />
+            <button
+              type="button"
+              onClick={openReplayTour}
+              aria-label="Replay tour"
+              title="Replay tour"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors sm:px-3"
+              style={{
+                borderColor: "rgba(213, 219, 192, 0.24)",
+                color: "var(--as-pale-sage)",
+                backgroundColor: "transparent",
+              }}
+            >
+              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline">Replay tour</span>
+            </button>
+            <div data-tour="theme-toggle">
+              <ThemeToggle tone="dark" />
+            </div>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -329,20 +389,33 @@ function PortalShell() {
         </header>
 
         <main className="mx-auto w-full max-w-[1450px] flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">
-          <Routes>
-            <Route index element={<Overview />} />
-            <Route path="analysis" element={<SecurityAnalysis />} />
-            <Route path="arena" element={<Arena />} />
-            <Route path="audit-logs" element={<AuditLogs />} />
-            <Route path="permission-checker" element={<PermissionChecker />} />
-            <Route path="tools" element={<ToolRegistry />} />
-            <Route path="docs" element={<Documentation />} />
-            <Route path="*" element={<Overview />} />
-          </Routes>
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Routes>
+              <Route index element={<Overview />} />
+              <Route path="analysis" element={<SecurityAnalysis />} />
+              <Route path="arena" element={<Arena />} />
+              <Route path="audit-logs" element={<AuditLogs />} />
+              <Route path="permission-checker" element={<PermissionChecker />} />
+              <Route path="tools" element={<ToolRegistry />} />
+              <Route path="docs" element={<Documentation />} />
+              <Route path="*" element={<Overview />} />
+            </Routes>
+          </motion.div>
         </main>
       </div>
 
       {searchOpen ? <GlobalSearchDialog onClose={() => setSearchOpen(false)} /> : null}
+      <DemoTour
+        open={tourOpen}
+        stepIndex={tourStep}
+        onStepChange={setTourStep}
+        onClose={closeTour}
+      />
     </div>
   );
 }

@@ -11,12 +11,13 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { useSearchParams } from "react-router-dom";
+import { CountUp } from "../components/CountUp.tsx";
+import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import {
-  DecisionBadge,
   PageHeading,
   Panel,
-  decisionLabel,
   eventOutcome,
 } from "../components/PortalPrimitives.tsx";
 import { PortalSelect } from "../components/PortalSelect.tsx";
@@ -24,9 +25,14 @@ import { usePortalData } from "../portal/PortalDataContext.tsx";
 import {
   WINDOW_OPTIONS,
   eventsInRange,
+  formatActionLabel,
   formatEventAgent,
+  formatEventHeadline,
+  formatEventOutcomeBadge,
   formatEventTarget,
   formatEventTime,
+  formatPolicyLabel,
+  formatProtectionMode,
   isTimeRange,
   localDateKey,
 } from "../portal/portalUtils.ts";
@@ -34,19 +40,19 @@ import type { EventRecord, TimeRange } from "../types.ts";
 
 const TOOL_OPTIONS = [
   { value: "all", label: "All activity types" },
-  { value: "read_file", label: "read_file (Tool)" },
-  { value: "lookup_notes", label: "lookup_notes (Tool)" },
-  { value: "send_email", label: "send_email (Tool)" },
-  { value: "threat_scan", label: "threat_scan (Scan)" },
-  { value: "permission_check", label: "permission_check (Policy)" },
-  { value: "approval", label: "approval (Human review)" },
+  { value: "read_file", label: "Document reads" },
+  { value: "lookup_notes", label: "Research lookups" },
+  { value: "send_email", label: "Email requests" },
+  { value: "threat_scan", label: "Threat scans" },
+  { value: "permission_check", label: "Permission decisions" },
+  { value: "approval", label: "Human approvals" },
 ];
 
 const DECISION_OPTIONS = [
   { value: "all", label: "All outcomes" },
-  { value: "allowed", label: "Allow" },
-  { value: "blocked", label: "Deny" },
-  { value: "approval_required", label: "Require Approval" },
+  { value: "allowed", label: "Allowed" },
+  { value: "blocked", label: "Blocked / Denied" },
+  { value: "approval_required", label: "Sent for Human Approval" },
   { value: "simulated", label: "Simulated" },
 ];
 
@@ -54,9 +60,9 @@ const TOOL_EVENT_NAMES = new Set(["read_file", "lookup_notes", "send_email"]);
 
 function eventCategoryLabel(tool: string): string {
   if (tool === "threat_scan") return "Threat scan";
-  if (tool === "permission_check") return "Permission check";
-  if (tool === "approval") return "Approval outcome";
-  return "Tool attempt";
+  if (tool === "permission_check") return "Permission decision";
+  if (tool === "approval") return "Human approval";
+  return "Agent action";
 }
 
 function eventIcon(tool: string) {
@@ -68,32 +74,19 @@ function eventIcon(tool: string) {
   return <FileText className="h-4 w-4" aria-hidden="true" />;
 }
 
-function executionMeta(event: EventRecord): { label: string; className: string } {
+function actionStatusLabel(event: EventRecord): string {
   const status = String(event.detail.execution_status ?? "").toLowerCase();
   const executed = event.detail.executed;
-
-  if (status === "simulated") {
-    return { label: "Simulated (not sent)", className: "decision-neutral" };
-  }
+  if (status === "simulated") return "Simulated (no external action)";
   if (status === "pending_approval" || status === "awaiting_approval") {
-    return { label: "Awaiting approval", className: "decision-approval" };
+    return "Awaiting human decision";
   }
-  if (executed === true || status === "executed") {
-    return { label: "Executed", className: "decision-allow" };
-  }
+  if (status === "expired") return "Approval expired";
+  if (executed === true || status === "executed") return "Completed in demo";
   if (executed === false || status === "not_executed" || status === "blocked") {
-    return { label: "Not executed", className: "decision-deny" };
+    return "No external action performed";
   }
-  if (event.decision === "simulated") {
-    return { label: "Simulated (not sent)", className: "decision-neutral" };
-  }
-  if (event.decision === "approval_required") {
-    return { label: "Awaiting approval", className: "decision-approval" };
-  }
-  if (event.decision === "allowed" || event.decision === "completed") {
-    return { label: "Executed", className: "decision-allow" };
-  }
-  return { label: "Not recorded", className: "decision-neutral" };
+  return "Recorded";
 }
 
 function synthesizeOutcome(event: EventRecord): string {
@@ -101,12 +94,12 @@ function synthesizeOutcome(event: EventRecord): string {
     typeof event.detail.reason === "string" && event.detail.reason.trim()
       ? event.detail.reason.trim()
       : "";
-  const exec = executionMeta(event).label;
-  const label = decisionLabel(String(event.decision || event.detail.permission_decision || ""));
+  const badge = formatEventOutcomeBadge(event).label;
+  const actionNote = actionStatusLabel(event);
   if (reason) {
-    return `${label} — ${exec}. ${reason}`;
+    return `${badge}. ${reason} (${actionNote}.)`;
   }
-  return `${label} — ${exec}. Recorded as ${event.tool} · ${event.action} (${event.decision}).`;
+  return `${badge}. ${formatEventHeadline(event)} (${actionNote}.)`;
 }
 
 function formatDetailKey(key: string): string {
@@ -154,6 +147,7 @@ export function AuditLogs() {
   const [expandedId, setExpandedId] = useState<number | null>(
     Number.isFinite(initialSelected) && initialSelected > 0 ? initialSelected : null,
   );
+  const [technicalOpenIds, setTechnicalOpenIds] = useState<Record<number, boolean>>({});
 
   // Sync if user navigates to a new /demo/audit-logs?... URL while already mounted.
   useEffect(() => {
@@ -229,8 +223,11 @@ export function AuditLogs() {
           event.tool,
           event.action,
           event.decision,
+          formatEventHeadline(event),
+          formatEventOutcomeBadge(event).label,
           formatEventAgent(event),
           formatEventTarget(event),
+          formatProtectionMode(event),
           eventCategoryLabel(event.tool),
           JSON.stringify(event.detail),
         ]
@@ -269,35 +266,35 @@ export function AuditLogs() {
       label: "All events",
       count: activityCounts.total,
       filterValue: "all",
-      note: "Latest SQLite window (max 100)",
+      note: "Recent recorded security activity",
       tone: "var(--as-ink)",
     },
     {
-      label: "Tool attempts",
+      label: "Agent actions",
       count: activityCounts.toolAttempts,
       filterValue: "tools_group",
-      note: "read_file · lookup_notes · send_email",
+      note: "Reads, lookups & email requests",
       tone: "var(--as-olive)",
     },
     {
       label: "Threat scans",
       count: activityCounts.threatScans,
       filterValue: "threat_scan",
-      note: "Content analysis & fallbacks",
+      note: "Content safety reviews",
       tone: "var(--as-deny-ink)",
     },
     {
       label: "Permission decisions",
       count: activityCounts.permissionChecks,
       filterValue: "permission_check",
-      note: "Independent policy checks",
+      note: "Security policy evaluations",
       tone: "var(--as-allow-ink)",
     },
     {
-      label: "Approval outcomes",
+      label: "Human approvals",
       count: activityCounts.approvals,
       filterValue: "approval",
-      note: "Human approve / reject / execute",
+      note: "Granted, rejected & expired",
       tone: "var(--as-approval-ink)",
     },
   ];
@@ -309,7 +306,7 @@ export function AuditLogs() {
       <PageHeading
         eyebrow="Monitor · Audit Logs"
         title="Audit Logs"
-        description="Inspect tool attempts, threat scans, permission decisions, and approval outcomes with timestamps, reasons, and execution status."
+        description="Review recorded security decisions, blocked requests, threat scans, and human approval outcomes with clear reasons and timestamps."
         action={
           <button
             type="button"
@@ -381,18 +378,18 @@ export function AuditLogs() {
               }}
             >
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                className="type-eyebrow"
                 style={{ color: "var(--as-olive)" }}
               >
                 {card.label}
               </p>
               <p
-                className="mt-1.5 font-serif text-3xl leading-none"
+                className="type-kpi mt-2"
                 style={{ color: card.tone }}
               >
-                {card.count}
+                <CountUp value={card.count} />
               </p>
-              <p className="mt-2 truncate text-[11px]" style={{ color: "var(--as-olive)" }}>
+              <p className="mt-2 truncate text-xs" style={{ color: "var(--as-olive)" }}>
                 {card.note}
               </p>
             </button>
@@ -406,7 +403,7 @@ export function AuditLogs() {
           <div>
             <label
               htmlFor="audit-logs-search"
-              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Search logs
@@ -426,7 +423,7 @@ export function AuditLogs() {
                   setQuery(val);
                   updateParams({ q: val.trim() ? val : null });
                 }}
-                placeholder="Tool, recipient, reason, event ID…"
+                placeholder="Agent, action, resource, or reason…"
                 className="portal-input w-full py-2.5 pr-3 text-sm"
                 style={{ paddingLeft: "2.35rem" }}
               />
@@ -435,13 +432,13 @@ export function AuditLogs() {
 
           <div>
             <p
-              className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
-              Tool / Type
+              Activity type
             </p>
             <PortalSelect
-              label="Tool / Type"
+              label="Activity type"
               value={effectiveToolSelectValue}
               options={TOOL_OPTIONS}
               onChange={(value) => {
@@ -453,7 +450,7 @@ export function AuditLogs() {
 
           <div>
             <p
-              className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Outcome
@@ -471,7 +468,7 @@ export function AuditLogs() {
 
           <div>
             <p
-              className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Time window
@@ -494,11 +491,11 @@ export function AuditLogs() {
           <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: "var(--as-olive)" }}>
             <span>
               Showing <strong style={{ color: "var(--as-ink)" }}>{filteredEvents.length}</strong> of{" "}
-              <strong style={{ color: "var(--as-ink)" }}>{events.length}</strong> recorded events
+              <strong style={{ color: "var(--as-ink)" }}>{events.length}</strong> recorded security events
             </span>
             {toolFilter === "tools_group" ? (
               <span className="portal-pill decision-neutral">
-                Activity: Tool attempts
+                Activity: Agent actions
               </span>
             ) : null}
             {dayFilter ? (
@@ -567,10 +564,10 @@ export function AuditLogs() {
             }}
           >
             <p className="text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
-              No audit events match your current filters.
+              No security activity matches your current filters.
             </p>
             <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-              Run a scenario in the Arena or test a rule in Permission Checker to generate new records.
+              Run a scenario in the Arena or test a request in Permission Checker to record new activity.
             </p>
             {hasActiveFilters ? (
               <button
@@ -590,7 +587,20 @@ export function AuditLogs() {
           <div className="space-y-2.5">
             {filteredEvents.map((event) => {
               const isExpanded = expandedId === event.id;
-              const exec = executionMeta(event);
+              const isTechOpen = Boolean(technicalOpenIds[event.id]);
+              const badge = formatEventOutcomeBadge(event);
+              const protectionMode = formatProtectionMode(event);
+              const agentDisplay =
+                typeof event.detail.agent_name === "string" && event.detail.agent_name.trim()
+                  ? event.detail.agent_name.trim()
+                  : formatEventAgent(event);
+              const resourceDisplay = String(
+                event.detail.resource ??
+                  event.detail.filename ??
+                  event.detail.to ??
+                  event.detail.query ??
+                  formatEventTarget(event),
+              );
               const reason =
                 typeof event.detail.reason === "string" && event.detail.reason.trim()
                   ? event.detail.reason.trim()
@@ -599,6 +609,8 @@ export function AuditLogs() {
                 const formatted = formatDetailValue(value);
                 return formatted !== "" && formatted !== "[]";
               });
+              const hasPolicyRule =
+                typeof event.detail.policy_rule === "string" && Boolean(event.detail.policy_rule.trim());
 
               return (
                 <div
@@ -629,14 +641,10 @@ export function AuditLogs() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="truncate text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
-                            {event.tool}
-                            <span className="font-normal" style={{ color: "var(--as-olive)" }}>
-                              {" "}
-                              · {event.action}
-                            </span>
+                            {formatEventHeadline(event)}
                           </span>
                           <span
-                            className="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium"
+                            className="rounded-md px-1.5 py-0.5 text-xs font-medium"
                             style={{
                               backgroundColor: "var(--as-cream)",
                               color: "var(--as-olive)",
@@ -647,22 +655,21 @@ export function AuditLogs() {
                           </span>
                         </div>
                         <p className="truncate text-xs" style={{ color: "var(--as-olive)" }}>
-                          {formatEventAgent(event)} · {formatEventTarget(event)}
+                          {agentDisplay} · {protectionMode} · {resourceDisplay}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-2.5">
-                      <span className={`portal-pill ${exec.className}`}>{exec.label}</span>
-                      <DecisionBadge event={event} />
+                      <span className={`portal-pill ${badge.className}`}>{badge.label}</span>
                       <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
                         {formatEventTime(event.created_at)}
                       </span>
                       <span
-                        className="font-mono text-[11px]"
+                        className="font-mono text-xs opacity-70"
                         style={{ color: "var(--as-olive)" }}
                       >
-                        Event #{event.id}
+                        #{event.id}
                       </span>
                       <ChevronDown
                         className={`h-4 w-4 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`}
@@ -673,15 +680,18 @@ export function AuditLogs() {
                   </button>
 
                   {isExpanded ? (
-                    <div
+                    <motion.div
                       id={`audit-event-detail-${event.id}`}
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: EASE_OUT }}
                       className="space-y-4 border-t px-4 py-4"
                       style={{
                         borderColor: "var(--as-border)",
                         backgroundColor: "var(--as-offwhite)",
                       }}
                     >
-                      {/* Key summary fields */}
+                      {/* Key judge-friendly summary fields */}
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div
                           className="rounded-lg border p-3"
@@ -690,10 +700,10 @@ export function AuditLogs() {
                             backgroundColor: "var(--as-cream)",
                           }}
                         >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
-                            Time
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                            Timestamp
                           </p>
-                          <p className="mt-1 font-mono text-xs" style={{ color: "var(--as-ink)" }}>
+                          <p className="mt-1 text-xs" style={{ color: "var(--as-ink)" }}>
                             {formatFullTimestamp(event.created_at)}
                           </p>
                         </div>
@@ -704,28 +714,11 @@ export function AuditLogs() {
                             backgroundColor: "var(--as-cream)",
                           }}
                         >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
-                            Decision
-                          </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <DecisionBadge event={event} />
-                            <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
-                              ({event.decision})
-                            </span>
-                          </div>
-                        </div>
-                        <div
-                          className="rounded-lg border p-3"
-                          style={{
-                            borderColor: "var(--as-border)",
-                            backgroundColor: "var(--as-cream)",
-                          }}
-                        >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
-                            Execution
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                            Security decision
                           </p>
                           <div className="mt-1">
-                            <span className={`portal-pill ${exec.className}`}>{exec.label}</span>
+                            <span className={`portal-pill ${badge.className}`}>{badge.label}</span>
                           </div>
                         </div>
                         <div
@@ -735,7 +728,21 @@ export function AuditLogs() {
                             backgroundColor: "var(--as-cream)",
                           }}
                         >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--as-olive)" }}>
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                            Protection mode
+                          </p>
+                          <p className="mt-1 text-xs font-medium" style={{ color: "var(--as-ink)" }}>
+                            {protectionMode}
+                          </p>
+                        </div>
+                        <div
+                          className="rounded-lg border p-3"
+                          style={{
+                            borderColor: "var(--as-border)",
+                            backgroundColor: "var(--as-cream)",
+                          }}
+                        >
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                             Reason
                           </p>
                           <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-ink)" }}>
@@ -744,7 +751,7 @@ export function AuditLogs() {
                         </div>
                       </div>
 
-                      {/* Synthesized outcome */}
+                      {/* Outcome summary */}
                       <div
                         className="rounded-lg border p-3 text-xs leading-relaxed"
                         style={{
@@ -753,34 +760,111 @@ export function AuditLogs() {
                           color: "var(--as-ink)",
                         }}
                       >
-                        <strong style={{ color: "var(--as-olive)" }}>Backend outcome: </strong>
+                        <strong style={{ color: "var(--as-olive)" }}>Outcome summary: </strong>
                         {synthesizeOutcome(event)}
                       </div>
 
-                      {/* Full detail dl grid */}
+                      {/* Readable summary attributes */}
                       <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
-                        {detailEntries.map(([key, value]) => (
-                          <div
-                            key={key}
-                            className="border-b pb-2"
-                            style={{ borderColor: "var(--as-border)" }}
-                          >
-                            <dt
-                              className="text-[10px] font-semibold uppercase tracking-[0.14em]"
-                              style={{ color: "var(--as-olive)" }}
-                            >
-                              {formatDetailKey(key)}
+                        <div className="border-b pb-2" style={{ borderColor: "var(--as-border)" }}>
+                          <dt className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                            AI agent
+                          </dt>
+                          <dd className="mt-0.5 text-xs" style={{ color: "var(--as-ink)" }}>
+                            {agentDisplay}
+                          </dd>
+                        </div>
+                        <div className="border-b pb-2" style={{ borderColor: "var(--as-border)" }}>
+                          <dt className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                            Requested action
+                          </dt>
+                          <dd className="mt-0.5 text-xs" style={{ color: "var(--as-ink)" }}>
+                            {formatActionLabel(event.action)}
+                          </dd>
+                        </div>
+                        <div className="border-b pb-2" style={{ borderColor: "var(--as-border)" }}>
+                          <dt className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                            Requested resource
+                          </dt>
+                          <dd className="mt-0.5 break-all text-xs" style={{ color: "var(--as-ink)" }}>
+                            {resourceDisplay}
+                          </dd>
+                        </div>
+                        <div className="border-b pb-2" style={{ borderColor: "var(--as-border)" }}>
+                          <dt className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                            Action status
+                          </dt>
+                          <dd className="mt-0.5 text-xs" style={{ color: "var(--as-ink)" }}>
+                            {actionStatusLabel(event)}
+                          </dd>
+                        </div>
+                        {hasPolicyRule ? (
+                          <div className="border-b pb-2 sm:col-span-2" style={{ borderColor: "var(--as-border)" }}>
+                            <dt className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                              Security policy
                             </dt>
-                            <dd
-                              className="mt-0.5 break-all font-mono text-xs"
-                              style={{ color: "var(--as-ink)" }}
-                            >
-                              {formatDetailValue(value)}
+                            <dd className="mt-0.5 text-xs" style={{ color: "var(--as-ink)" }}>
+                              {formatPolicyLabel(event.detail.policy_rule)}
                             </dd>
                           </div>
-                        ))}
+                        ) : null}
                       </dl>
-                    </div>
+
+                      {/* Collapsible Technical details (preserves all raw audit fields) */}
+                      <div
+                        className="rounded-xl border"
+                        style={{
+                          borderColor: "var(--as-border)",
+                          backgroundColor: "var(--as-cream)",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          aria-expanded={isTechOpen}
+                          onClick={() =>
+                            setTechnicalOpenIds((prev) => ({
+                              ...prev,
+                              [event.id]: !prev[event.id],
+                            }))
+                          }
+                          className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-semibold"
+                          style={{ color: "var(--as-olive)" }}
+                        >
+                          <span>Technical details (Event #{event.id})</span>
+                          <ChevronDown
+                            className={`h-4 w-4 shrink-0 transition-transform ${isTechOpen ? "rotate-180" : ""}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {isTechOpen ? (
+                          <dl
+                            className="grid grid-cols-1 gap-x-6 gap-y-2.5 border-t px-3.5 py-3 sm:grid-cols-2"
+                            style={{ borderColor: "var(--as-border)" }}
+                          >
+                            {detailEntries.map(([key, value]) => (
+                              <div
+                                key={key}
+                                className="border-b pb-2"
+                                style={{ borderColor: "var(--as-border)" }}
+                              >
+                                <dt
+                                  className="text-xs font-semibold uppercase tracking-[0.12em]"
+                                  style={{ color: "var(--as-olive)" }}
+                                >
+                                  {formatDetailKey(key)}
+                                </dt>
+                                <dd
+                                  className="mt-0.5 break-all font-mono text-xs"
+                                  style={{ color: "var(--as-ink)" }}
+                                >
+                                  {formatDetailValue(value)}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ) : null}
+                      </div>
+                    </motion.div>
                   ) : null}
                 </div>
               );

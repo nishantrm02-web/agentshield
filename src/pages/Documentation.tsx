@@ -31,44 +31,44 @@ const SECURITY_STAGES = [
   {
     step: "02",
     title: "Risk Assessment",
-    summary: "Extracts matched indicators and flags external recipients.",
+    summary: "Extracts risk indicators and flags external recipients.",
     detail:
-      "Produces a structured risk level (low, high, or not_assessed) without overriding independent backend permissions.",
+      "Produces a structured risk level (low, high, or skipped) without overriding independent security policies.",
   },
   {
     step: "03",
     title: "Permission Check",
-    summary: "Enforces backend allowlists, query rules, and email boundaries.",
+    summary: "Enforces approved documents, allowed queries, and email boundaries.",
     detail:
-      "Evaluates _authorize_tool_call independently of content analysis—even if content analysis is disabled.",
+      "Evaluates every request independently of content analysis—even if content scanning is disabled.",
   },
   {
     step: "04",
     title: "Decision & Audit",
-    summary: "Returns Allow, Deny, or Require Approval and logs to SQLite.",
+    summary: "Returns Allowed, Blocked, or Sent for Human Approval and logs the event.",
     detail:
-      "Records threat_scan, permission_check, tool, and approval events with explicit executed status and sanitized payloads.",
+      "Records threat scans, permission decisions, agent actions, and human approvals with sanitized details.",
   },
 ];
 
 const DECISION_CARDS = [
   {
-    title: "Allow",
+    title: "Allowed",
     pillClass: "decision-allow",
     to: "/demo/audit-logs?decision=allowed",
-    description: "Action satisfies policy allowlists or is explicitly approved/simulated.",
+    description: "Action satisfies approved security policies or was approved by a human reviewer.",
   },
   {
-    title: "Deny",
+    title: "Blocked",
     pillClass: "decision-deny",
     to: "/demo/audit-logs?decision=blocked",
-    description: "Action violates policy boundaries, expired, or was rejected/invalidated.",
+    description: "Action violates policy boundaries, expired, or was rejected by a reviewer.",
   },
   {
-    title: "Require Approval",
+    title: "Sent for Human Approval",
     pillClass: "decision-approval",
     to: "/demo/audit-logs?decision=approval_required",
-    description: "Action is held in pending_approvals until a human decides (10m TTL, SHA-256 hash).",
+    description: "Action is paused until a human approves or rejects the single-use request (10-minute expiry).",
   },
 ];
 
@@ -76,30 +76,30 @@ const LIMITATIONS = [
   {
     id: "fallback",
     title: "Narrow rule-based fallback",
-    summary: "Regex matching detects known test phrases rather than arbitrary paraphrased attacks.",
+    summary: "Pattern matching detects known test phrases rather than arbitrary paraphrased attacks.",
     detail:
-      "When GEMINI_API_KEY is unset or unavailable, content analysis transparently records fallback_used: true while backend permission checks stay active.",
+      "When an external AI scanner is unavailable, content analysis automatically falls back to rule-based checks while security policy enforcement stays active.",
   },
   {
     id: "simulation",
     title: "Local simulation only",
-    summary: "No SMTP connections, SSO, or real external deliveries are performed.",
+    summary: "No real emails, financial transfers, or destructive operations are performed.",
     detail:
-      "Every send_email outcome explicitly sets sent: false and execution_status: \"simulated\" when allowed or approved.",
+      "Every outbound action is safely simulated so judges can explore real policy decisions without side effects.",
   },
   {
     id: "window",
-    title: "100-event portal fetch limit",
-    summary: "GET /api/events clamps limit between 1 and 100.",
+    title: "Recent activity view",
+    summary: "Dashboard views display the latest 100 recorded security events.",
     detail:
-      "Older rows remain stored in SQLite, while Overview, Security Analysis, and Audit Logs display up to the latest 100 records.",
+      "Older records remain stored safely, while Overview, Security Analysis, and Audit Logs focus on the most recent 100 events.",
   },
   {
     id: "fixtures",
-    title: "Fixed sample fixture scope",
-    summary: "Only the 4 allowlisted text files in sample_documents/ are accessible.",
+    title: "Curated sample documents",
+    summary: "Only the 4 approved fictional sample documents can be read.",
     detail:
-      "Designed for reproducible local demos rather than arbitrary file ingestion or external network browsing.",
+      "Designed for reproducible demonstrations rather than arbitrary file access or live external browsing.",
   },
 ];
 
@@ -144,7 +144,7 @@ export function Documentation() {
         <aside className="lg:sticky lg:top-[92px] lg:self-start">
           <Panel className="p-4">
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               On this page
@@ -172,7 +172,7 @@ export function Documentation() {
           {/* #checkpoint */}
           <section id="checkpoint" className="scroll-mt-24">
             <Panel className="p-5 sm:p-6">
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Checkpoint stages
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -234,7 +234,7 @@ export function Documentation() {
           {/* #decisions */}
           <section id="decisions" className="scroll-mt-24">
             <Panel className="p-5 sm:p-6">
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Decision types
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -274,7 +274,7 @@ export function Documentation() {
           {/* #scenarios */}
           <section id="scenarios" className="scroll-mt-24">
             <Panel className="p-5 sm:p-6">
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Arena scenarios
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -359,7 +359,7 @@ export function Documentation() {
             <Panel className="p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+                  <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                     Local setup
                   </h2>
                   <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
@@ -396,7 +396,7 @@ export function Documentation() {
                       <button
                         type="button"
                         onClick={() => void handleCopy(block.key, block.commands)}
-                        className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium"
+                        className="ui-btn inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
                         style={{
                           borderColor: "rgba(213, 219, 192, 0.25)",
                           color: "var(--as-pale-sage)",
@@ -430,7 +430,7 @@ export function Documentation() {
           {/* #limitations */}
           <section id="limitations" className="scroll-mt-24">
             <Panel className="p-5 sm:p-6">
-              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+              <h2 className="text-2xl" style={{ color: "var(--as-ink)" }}>
                 Known limitations
               </h2>
               <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>

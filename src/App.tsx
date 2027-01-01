@@ -6,7 +6,7 @@ import { PortalLayout } from "./portal/PortalLayout.tsx";
 function DemoNotFound() {
   return (
     <main className="app-shell flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
-      <h1 className="font-serif text-3xl" style={{ color: "var(--as-ink)" }}>
+      <h1 className="type-page-title" style={{ color: "var(--as-ink)" }}>
         Page not found.
       </h1>
       <p className="mt-3 max-w-md text-sm" style={{ color: "var(--as-olive)" }}>

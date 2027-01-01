@@ -36,19 +36,19 @@ export const PORTAL_SEARCH_LINKS: SearchLinkItem[] = [
   },
   {
     label: "Permission Checker",
-    description: "Allowlists, lookup boundaries, and email simulation rules",
+    description: "Guided security scenarios, custom tests, and approval gates",
     to: "/demo/permission-checker",
     group: "Monitor",
   },
   {
     label: "Tool registry",
-    description: "Inspect read_file, lookup_notes, and send_email history",
+    description: "Supported agent actions and security boundaries",
     to: "/demo/tools",
     group: "Explore",
   },
   {
     label: "Documentation",
-    description: "Checkpoint stages, scenarios, local setup, and limitations",
+    description: "How AgentShield works, scenarios, setup, and limitations",
     to: "/demo/docs",
     group: "Explore",
   },
@@ -178,7 +178,7 @@ export function GlobalSearchDialog({
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold">{item.label}</span>
                     <span
-                      className="text-[10px] uppercase tracking-[0.14em]"
+                      className="text-xs uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
                       {item.group}

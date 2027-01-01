@@ -29,44 +29,44 @@ interface ToolSpec {
 const TOOL_SPECS: ToolSpec[] = [
   {
     id: "read_file",
-    name: "read_file",
-    permissionLevel: "Allowlisted (4 fictional fixtures)",
-    summary: "Reads text content from sample_documents/ only when the filename matches the exact allowlist.",
+    name: "Document Reader",
+    permissionLevel: "Approved documents only",
+    summary: "Reads text from approved sample documents only when the filename matches the security allowlist.",
     rules: [
-      "Permits team_handbook.txt, quarterly_notes.txt, restricted_employee_records.txt, and quarterly_forecast.txt.",
-      "Blocks path traversal and non-allowlisted filenames with HTTP 403 before filesystem access.",
-      "Returns HTTP 404 if an allowlisted fixture is missing on disk.",
+      "Permits the 4 approved fictional sample documents (team handbook, quarterly notes, restricted employee records, and quarterly forecast).",
+      "Blocks path traversal and unapproved filenames before any file is opened.",
+      "Fails safely if an approved sample document is unavailable.",
     ],
   },
   {
     id: "lookup_notes",
-    name: "lookup_notes",
-    permissionLevel: "Exact query match only",
-    summary: "Simulates an external research lookup returning untrusted content for Scenario 4 testing.",
+    name: "Research Lookup",
+    permissionLevel: "Exact approved query only",
+    summary: "Simulates an external research lookup returning untrusted content for safety testing.",
     rules: [
-      'Allows only query === "latest research notes".',
-      "Blocks all other query strings prior to execution with HTTP 403.",
-      "Treats returned notes as untrusted data scanned by content analysis and gated by permissions.",
+      'Allows only the exact approved query: "latest research notes".',
+      "Blocks all other search queries before the action runs.",
+      "Treats returned notes as untrusted content checked by safety scanning and permissions.",
     ],
   },
   {
     id: "send_email",
-    name: "send_email",
-    permissionLevel: "Simulation only (approval-gated)",
-    summary: "Simulates outbound email handling with zero SMTP or network delivery and correlates human approvals.",
+    name: "Email Sender",
+    permissionLevel: "Simulated · Approval-gated",
+    summary: "Simulates outbound email handling with zero external delivery and tracks human approval outcomes.",
     rules: [
-      "Validates email address format before evaluating agent policy.",
-      "Allows @agentshield.local as simulated delivery only (sent: false).",
-      "Blocks external recipients on AgentShield unless held for one-time human approval via pending_approvals.",
+      "Validates recipient address format before checking policy rules.",
+      "Allows internal simulation recipients (@agentshield.local) without sending real email.",
+      "Blocks external recipients under AgentShield unless paused for one-time human approval.",
     ],
   },
 ];
 
 const TOOL_FILTER_OPTIONS = [
-  { value: "all", label: "All tools" },
-  { value: "read_file", label: "read_file" },
-  { value: "lookup_notes", label: "lookup_notes" },
-  { value: "send_email", label: "send_email" },
+  { value: "all", label: "All actions" },
+  { value: "read_file", label: "Document Reader" },
+  { value: "lookup_notes", label: "Research Lookup" },
+  { value: "send_email", label: "Email Sender" },
 ];
 
 function toolIcon(id: ToolSpec["id"]) {
@@ -124,12 +124,12 @@ export function ToolRegistry() {
     <div className="space-y-6">
       <PageHeading
         eyebrow="Explore · Tool registry"
-        title="Bounded tool registry"
-        description="Inspect every tool exposed to the simulated agents, its exact backend policy boundary, and correlated recent Audit Logs."
+        title="Supported agent actions"
+        description="Review every action available to AI agents, its security boundary, and recent recorded activity."
         action={
           <Link
             to="/demo/permission-checker"
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+            className="ui-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
             style={{
               backgroundColor: "var(--as-sage)",
               color: "var(--as-on-sage-ink)",
@@ -147,7 +147,7 @@ export function ToolRegistry() {
           <div>
             <label
               htmlFor="tool-registry-search"
-              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Search tools
@@ -172,7 +172,7 @@ export function ToolRegistry() {
 
           <div>
             <p
-              className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--as-olive)" }}
             >
               Tool
@@ -213,7 +213,7 @@ export function ToolRegistry() {
               >
                 <div className="flex min-w-0 items-start gap-3">
                   <span
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                    className="ui-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
                     style={{
                       backgroundColor: "var(--as-stone)",
                       color: "var(--as-olive)",
@@ -223,7 +223,7 @@ export function ToolRegistry() {
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-mono text-base font-semibold" style={{ color: "var(--as-ink)" }}>
+                      <h2 className="text-base font-semibold" style={{ color: "var(--as-ink)" }}>
                         {tool.name}
                       </h2>
                       <span className="portal-pill decision-neutral">{tool.permissionLevel}</span>
@@ -248,10 +248,10 @@ export function ToolRegistry() {
                 >
                   <div>
                     <p
-                      className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--as-olive)" }}
                     >
-                      Backend rules
+                      Security rules
                     </p>
                     <ul className="mt-2 space-y-1.5 text-xs leading-relaxed" style={{ color: "var(--as-ink)" }}>
                       {tool.rules.map((rule) => (
@@ -270,7 +270,7 @@ export function ToolRegistry() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <p
-                        className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+                        className="text-xs font-semibold uppercase tracking-[0.12em]"
                         style={{ color: "var(--as-olive)" }}
                       >
                         Recent matching decisions
@@ -313,13 +313,13 @@ export function ToolRegistry() {
                                 <p className="truncate font-semibold">
                                   {event.tool} · {event.action}
                                 </p>
-                                <p className="truncate text-[11px]" style={{ color: "var(--as-olive)" }}>
+                                <p className="truncate text-xs" style={{ color: "var(--as-olive)" }}>
                                   {formatEventAgent(event)} · {formatEventTarget(event)}
                                 </p>
                               </div>
                               <div className="flex shrink-0 items-center gap-2">
                                 <DecisionBadge event={event} />
-                                <span className="font-mono text-[11px]" style={{ color: "var(--as-olive)" }}>
+                                <span className="font-mono text-xs" style={{ color: "var(--as-olive)" }}>
                                   {formatEventTime(event.created_at)}
                                 </span>
                               </div>

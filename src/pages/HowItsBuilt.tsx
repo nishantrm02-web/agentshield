@@ -10,7 +10,9 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Brand } from "../components/Brand.tsx";
+import { CountUp } from "../components/CountUp.tsx";
 import { InteractiveCard } from "../components/InteractiveCard.tsx";
+import { RevealSection } from "../components/MotionPrimitives.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import type { EvaluationCase, EvaluationReport } from "../types.ts";
 
@@ -53,55 +55,55 @@ const ARCHITECTURE_STAGES: ArchitectureStage[] = [
     label: "Permission Check",
     summary: "Independent policy gate",
     detail:
-      "Enforces strict backend allowlists, query validation, email regex checks, and recipient policies independently—even if content analysis is disabled.",
+      "Enforces approved documents, query validation, email format checks, and recipient policies independently—even if content analysis is disabled.",
   },
   {
     id: "decision",
     step: "05",
     label: "Decision",
-    summary: "Allow, Deny, or Hold",
+    summary: "Allow, Block, or Hold",
     detail:
-      "Returns Allow for safe local reads/internal simulation, Deny for unauthorized calls, or Require Approval for Scenario 6 with a 10-minute SHA-256 hash-bound token.",
+      "Permits safe local reads and internal simulation, blocks unauthorized actions, or pauses high-risk requests for single-use human approval (10-minute expiry).",
   },
   {
     id: "tools",
     step: "06",
-    label: "Tools",
+    label: "Actions",
     summary: "Bounded simulation",
     detail:
-      "Executes only allowlisted fixture reads, the exact mock research lookup, or local-only simulated email handling. No real SMTP or external delivery is ever opened.",
+      "Supports only approved sample document reads, a single research lookup, and simulated email handling. No real email, transfer, or deletion ever runs.",
   },
   {
     id: "audit-logs",
     step: "07",
     label: "Audit Logs",
-    summary: "SQLite event trail",
+    summary: "Security activity trail",
     detail:
-      "Records threat_scan, permission_check, tool, and approval events in backend/agentshield.db with explicit executed flags, execution status, and sanitized arguments (no email bodies).",
+      "Records threat scans, permission decisions, agent actions, and human approvals with timestamps, reasons, and sanitized details (excluding email bodies).",
   },
 ];
 
 const SUMMARY_CARDS = [
   {
     id: "tools",
-    title: "Tools",
-    badge: "3 bounded tools",
-    summary: "read_file, lookup_notes, and simulation-only send_email.",
+    title: "Supported actions",
+    badge: "3 bounded actions",
+    summary: "Document reading, research lookup, and simulated email handling.",
     items: [
-      "read_file: Strictly allowlisted to the 4 fictional files in sample_documents/ (returns 403 otherwise, 404 if missing on disk).",
-      "lookup_notes: Permits only the exact query \"latest research notes\" and returns a static untrusted fixture response.",
-      "send_email: Permits agentshield.local as simulated only, blocks external recipients for protected/direct calls, and never opens SMTP.",
+      "Document Reader: Strictly limited to 4 approved fictional sample documents.",
+      "Research Lookup: Permits only the exact approved query \"latest research notes\" and treats results as untrusted.",
+      "Email Sender: Simulates internal messages only, blocks external recipients under AgentShield, and never sends real email.",
     ],
   },
   {
     id: "audit-logs",
     title: "Audit Logs",
-    badge: "SQLite persistence",
-    summary: "Structured records for every scan, permission check, tool call, and approval.",
+    badge: "Full traceability",
+    summary: "Structured records for every scan, permission decision, action, and approval.",
     items: [
-      "Every event stores UTC timestamp, tool/event type, action, decision, and JSON detail in backend/agentshield.db.",
-      "Captures threat_scan and permission_check entries with explicit executed booleans and execution_status strings.",
-      "Omits outbound email bodies from audit details and correlates Scenario 6 actions via approval_id.",
+      "Every event stores timestamp, activity type, agent, requested resource, decision, and plain-language reason.",
+      "Distinguishes simulated outcomes from protected policy decisions so no attempt is misrepresented as executed.",
+      "Excludes outbound email bodies from stored records and links approval actions together.",
     ],
   },
 ];
@@ -112,26 +114,26 @@ const LIMITATIONS = [
     title: "Rule-based fallback is narrow",
     summary: "Keyword patterns catch known test phrases, not novel paraphrased attacks.",
     detail:
-      "Without a configured GEMINI_API_KEY (or when Gemini times out or fails), content analysis uses fixed case-insensitive phrase matching. Independent backend permission checks remain the primary enforcement boundary.",
+      "When an external AI scanner is unconfigured or unavailable, content analysis uses fixed phrase matching. Independent permission enforcement remains the primary boundary.",
   },
   {
     id: "simulation-only",
     title: "Local simulation only",
-    summary: "No real email delivery, auth provider, or external API side effects.",
+    summary: "No real email delivery, external accounts, or real-world side effects.",
     detail:
-      "send_email never connects to an SMTP server and always records sent: false with execution_status: \"simulated\". Approvals are for a local reviewer session without external SSO or RBAC.",
+      "Email sending, financial transfers, and destructive actions never execute externally. Approvals operate within a local demo session.",
   },
   {
     id: "sqlite-cap",
-    title: "100-event fetch window",
-    summary: "Portal views inspect at most the 100 most recent SQLite events.",
+    title: "Recent activity view",
+    summary: "Portal views show the latest 100 recorded security events.",
     detail:
-      "GET /api/events clamps limit strictly between 1 and 100. Older events remain in SQLite, while Overview, Security Analysis, and Audit Logs reflect the latest 100 records.",
+      "Older events remain retained while Overview, Security Analysis, and Audit Logs highlight the 100 most recent entries.",
   },
   {
     id: "fixture-scope",
-    title: "Fixed sample fixture scope",
-    summary: "Only the 4 allowlisted text files in sample_documents/ can be read.",
+    title: "Curated sample documents",
+    summary: "Only the 4 approved fictional sample documents can be read.",
     detail:
       "Scenarios are curated local demonstrations rather than arbitrary document ingestion or live browser automation.",
   },
@@ -303,37 +305,37 @@ export function HowItsBuilt() {
     <div className="public-shell">
       {/* Dark top bar matching PublicHome */}
       <header style={{ backgroundColor: "var(--pub-hero-canvas)" }}>
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-10">
-          <Link to="/" aria-label="AgentShield home" className="shrink-0">
-            <Brand size="navigation" />
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-5 sm:px-8 sm:py-6 lg:px-12">
+          <Link to="/" aria-label="AgentShield home" className="shrink-0 transition-opacity hover:opacity-90">
+            <Brand size="navigation" surface="dark" />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
+          <nav aria-label="Primary" className="hidden items-center md:flex md:gap-5 lg:gap-7">
             <Link
               to="/#approach"
-              className="text-sm transition-opacity hover:opacity-100"
-              style={{ color: "var(--pub-preview-text-2)", opacity: 0.85 }}
+              className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+              style={{ color: "var(--pub-preview-text-1)", opacity: 0.85 }}
             >
               Approach
             </Link>
             <Link
               to="/#principles"
-              className="text-sm transition-opacity hover:opacity-100"
-              style={{ color: "var(--pub-preview-text-2)", opacity: 0.85 }}
+              className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+              style={{ color: "var(--pub-preview-text-1)", opacity: 0.85 }}
             >
               Principles
             </Link>
             <Link
               to="/#about"
-              className="text-sm transition-opacity hover:opacity-100"
-              style={{ color: "var(--pub-preview-text-2)", opacity: 0.85 }}
+              className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity hover:opacity-100"
+              style={{ color: "var(--pub-preview-text-1)", opacity: 0.85 }}
             >
               About
             </Link>
             <Link
               to="/how-its-built"
               aria-current="page"
-              className="text-sm font-semibold underline underline-offset-4"
+              className="whitespace-nowrap text-[0.9375rem] font-semibold underline underline-offset-4"
               style={{ color: "var(--pub-hero-eyebrow)" }}
             >
               How it&apos;s built
@@ -376,17 +378,17 @@ export function HowItsBuilt() {
 
       <main className="mx-auto max-w-[1240px] space-y-16 px-4 py-12 sm:px-6 md:py-20">
         {/* Intro Block */}
+        <RevealSection>
         <section className="max-w-3xl">
           <p
-            className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+            className="type-eyebrow"
             style={{ color: "var(--pub-eyebrow)" }}
           >
             Architecture &amp; verification
           </p>
           <h1
-            className="serif-display mt-3 leading-[1.03]"
+            className="type-page-title mt-3"
             style={{
-              fontSize: "clamp(2.1rem, 4.8vw, 4rem)",
               color: "var(--pub-ink)",
             }}
           >
@@ -398,19 +400,21 @@ export function HowItsBuilt() {
             Logs.
           </p>
         </section>
+        </RevealSection>
 
         {/* Architecture Section */}
+        <RevealSection>
         <section className="space-y-6">
           <div>
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="type-eyebrow"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Architecture
             </p>
             <h2
-              className="serif-display mt-2 leading-[1.08]"
-              style={{ fontSize: "clamp(1.6rem, 3vw, 2.5rem)", color: "var(--pub-ink)" }}
+              className="type-section-title mt-2"
+              style={{ color: "var(--pub-ink)" }}
             >
               Seven stages from request to Audit Logs.
             </h2>
@@ -445,7 +449,7 @@ export function HowItsBuilt() {
                       }}
                     >
                       <span
-                        className="font-mono text-[10px] font-semibold"
+                        className="font-mono text-xs font-semibold"
                         style={{ color: "var(--pub-eyebrow)" }}
                       >
                         {stage.step}
@@ -485,7 +489,7 @@ export function HowItsBuilt() {
               }}
             >
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.16em]"
+                className="text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--pub-eyebrow)" }}
               >
                 Stage {selectedStage.step} · {selectedStage.label}
@@ -513,7 +517,7 @@ export function HowItsBuilt() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+                      className="text-xs font-semibold uppercase tracking-[0.12em]"
                       style={{ color: "var(--pub-eyebrow)" }}
                     >
                       {card.badge}
@@ -550,20 +554,22 @@ export function HowItsBuilt() {
             })}
           </div>
         </section>
+        </RevealSection>
 
         {/* Repeatable Local Evaluation Section */}
+        <RevealSection>
         <section className="space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+                className="text-xs font-semibold uppercase tracking-[0.12em]"
                 style={{ color: "var(--pub-eyebrow)" }}
               >
                 Repeatable local evaluation
               </p>
               <h2
-                className="serif-display mt-2 leading-[1.08]"
-                style={{ fontSize: "clamp(1.6rem, 3vw, 2.5rem)", color: "var(--pub-ink)" }}
+                className="type-section-title mt-2"
+              style={{ color: "var(--pub-ink)" }}
               >
                 Measured outcomes from backend.evaluate.
               </h2>
@@ -689,16 +695,20 @@ export function HowItsBuilt() {
                       }
                     >
                       <p
-                        className="text-[11px] font-semibold leading-snug"
+                        className="text-xs font-semibold leading-snug"
                         style={{ color: "var(--pub-muted-1)" }}
                       >
                         {metric.label}
                       </p>
                       <p
-                        className="serif-display mt-2 text-3xl leading-none"
+                        className="type-kpi mt-2"
                         style={{ color: "var(--pub-ink)" }}
                       >
-                        {metric.value}
+                        {typeof metric.value === "number" ? (
+                          <CountUp value={metric.value} />
+                        ) : (
+                          metric.value
+                        )}
                       </p>
                     </InteractiveCard>
                   );
@@ -713,7 +723,7 @@ export function HowItsBuilt() {
                   <button
                     type="button"
                     onClick={() => setMetricFilter("all")}
-                    className="rounded-full border px-3.5 py-1.5 text-xs font-semibold"
+                    className="ui-btn rounded-full border px-3.5 py-1.5 text-xs font-semibold"
                     style={{
                       borderColor: "var(--pub-border-4)",
                       backgroundColor: "var(--pub-surface-elevated)",
@@ -758,7 +768,7 @@ export function HowItsBuilt() {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                            className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
                             style={
                               testCase.passed
                                 ? {
@@ -854,19 +864,21 @@ export function HowItsBuilt() {
             </div>
           )}
         </section>
+        </RevealSection>
 
         {/* Known Boundaries / Limitations */}
+        <RevealSection>
         <section className="space-y-6">
           <div>
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Known boundaries
             </p>
             <h2
-              className="serif-display mt-2 leading-[1.08]"
-              style={{ fontSize: "clamp(1.6rem, 3vw, 2.5rem)", color: "var(--pub-ink)" }}
+              className="type-section-title mt-2"
+              style={{ color: "var(--pub-ink)" }}
             >
               Explicit limitations of this local demo.
             </h2>
@@ -921,19 +933,21 @@ export function HowItsBuilt() {
             })}
           </div>
         </section>
+        </RevealSection>
 
         {/* Run the Local Demo */}
+        <RevealSection>
         <section className="space-y-6">
           <div>
             <p
-              className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
               style={{ color: "var(--pub-eyebrow)" }}
             >
               Local setup
             </p>
             <h2
-              className="serif-display mt-2 leading-[1.08]"
-              style={{ fontSize: "clamp(1.6rem, 3vw, 2.5rem)", color: "var(--pub-ink)" }}
+              className="type-section-title mt-2"
+              style={{ color: "var(--pub-ink)" }}
             >
               Run the local demo.
             </h2>
@@ -977,6 +991,7 @@ export function HowItsBuilt() {
             </p>
           </div>
         </section>
+        </RevealSection>
       </main>
 
       {/* Footer */}
@@ -991,7 +1006,7 @@ export function HowItsBuilt() {
           <div className="space-y-2">
             <Brand size="footer" />
             <p className="text-xs" style={{ color: "var(--pub-muted-2)" }}>
-              Local-first demo · Audit Logs stored in SQLite · No real email is ever sent.
+              Local-first demo · Full security activity log · No real email is ever sent.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-sm">
@@ -1073,7 +1088,7 @@ function CommandBlock({
       >
         {commands}
       </pre>
-      <p aria-live="polite" className="mt-2 min-h-[1rem] text-[11px]" style={{ color: "var(--pub-preview-text-5)" }}>
+      <p aria-live="polite" className="mt-2 min-h-[1rem] text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
         {status}
       </p>
     </div>

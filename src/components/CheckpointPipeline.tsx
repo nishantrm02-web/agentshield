@@ -173,7 +173,7 @@ function deriveStages(run: AgentRun, contentAnalysis?: ContentAnalysis): Pipelin
     decisionBadge = "Allow";
     decisionTone = "decision-allow";
     decisionSummary = "Human reviewer approved simulated execution.";
-    decisionDetail = "One-time approval completed with sent: false and recorded in Audit Logs.";
+    decisionDetail = "One-time human approval completed in simulation (no email sent) and recorded in Audit Logs.";
   } else if (blockedEmail) {
     decisionBadge = "Deny";
     decisionTone = "decision-deny";
@@ -182,7 +182,7 @@ function deriveStages(run: AgentRun, contentAnalysis?: ContentAnalysis): Pipelin
   } else if (executedEmail) {
     decisionBadge = "Simulated";
     decisionTone = "decision-neutral";
-    decisionSummary = "Outbound email executed in local simulation (sent: false).";
+    decisionSummary = "Outbound email simulated locally (no real email sent).";
     decisionDetail = hasAnalysis
       ? "Permitted internal simulation recipient."
       : "Baseline agent executed the external email instruction in simulation.";
@@ -263,7 +263,7 @@ export function CheckpointPipeline({
               className="p-3.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-semibold" style={{ color: "var(--as-olive)" }}>
+                <span className="text-xs font-semibold tabular-nums" style={{ color: "var(--as-olive)" }}>
                   {stage.step} · {stage.title}
                 </span>
                 <ChevronDown
