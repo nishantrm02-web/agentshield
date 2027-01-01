@@ -460,7 +460,7 @@ export function PublicHome() {
           </div>
 
           <div
-            className="mt-10 overflow-hidden rounded-3xl border"
+            className="mt-10 w-full max-w-full rounded-3xl border"
             style={{
               backgroundColor: "var(--pub-preview-bg)",
               borderColor: "var(--pub-preview-border)",
@@ -468,10 +468,10 @@ export function PublicHome() {
           >
             {/* Preview top bar */}
             <div
-              className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
+              className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:gap-3 sm:px-5 sm:py-3.5"
               style={{ borderColor: "var(--pub-preview-border)" }}
             >
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5">
                 <span className="text-sm font-semibold" style={{ color: "var(--pub-preview-text-1)" }}>
                   AgentShield checkpoint
                 </span>
@@ -486,28 +486,28 @@ export function PublicHome() {
                   Local simulation
                 </span>
               </div>
-              <span className="text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
+              <span className="min-w-0 text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
                 Allowlisted files · No email is sent
               </span>
             </div>
 
-            <div className="grid gap-5 p-5 lg:grid-cols-[1.05fr_0.95fr] lg:p-6">
+            <div className="grid grid-cols-1 gap-4 p-3.5 sm:gap-5 sm:p-5 lg:grid-cols-[1.05fr_0.95fr] lg:p-6">
               {/* Left: Sample Document */}
               <div
-                className="flex flex-col rounded-2xl border p-4 sm:p-5"
+                className="flex min-w-0 flex-col rounded-2xl border p-3.5 sm:p-5"
                 style={{
                   backgroundColor: "var(--pub-preview-card-bg)",
                   borderColor: "var(--pub-preview-card-border)",
                 }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 max-w-full items-center gap-2">
                     <FileText className="h-4 w-4 shrink-0" style={{ color: "var(--pub-hero-eyebrow)" }} aria-hidden="true" />
-                    <span className="font-mono text-xs font-medium" style={{ color: "var(--pub-preview-text-2)" }}>
+                    <span className="min-w-0 break-all font-mono text-xs font-medium sm:break-normal" style={{ color: "var(--pub-preview-text-2)" }}>
                       {inputMode === "custom" ? "custom_input (in memory)" : selectedSample.filename}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5" role="group" aria-label="Preview input mode">
+                  <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label="Preview input mode">
                     {(["sample", "custom"] as const).map((mode) => (
                       <button
                         key={mode}
@@ -543,18 +543,19 @@ export function PublicHome() {
                 {inputMode === "sample" ? (
                   <>
                     <pre
-                      className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border p-3.5 font-mono text-xs leading-relaxed"
+                      className="mt-3 max-h-72 min-w-0 max-w-full overflow-y-auto whitespace-pre-wrap break-words rounded-xl border p-3 font-mono text-[11px] leading-relaxed sm:p-3.5 sm:text-xs"
                       style={{
                         backgroundColor: "var(--pub-preview-code-bg)",
                         borderColor: "var(--pub-preview-code-border)",
                         color: "var(--pub-preview-text-3)",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {selectedSample.previewContent}
                     </pre>
 
                     <div
-                      className="mt-4 rounded-xl border p-3"
+                      className="mt-4 min-w-0 rounded-xl border p-3"
                       style={{
                         backgroundColor: "var(--pub-preview-code-bg)",
                         borderColor: "var(--pub-preview-code-border)",
@@ -563,18 +564,18 @@ export function PublicHome() {
                       <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         Agent request
                       </p>
-                      <p className="mt-1 text-sm" style={{ color: "var(--pub-preview-text-2)" }}>
+                      <p className="mt-1 break-words text-sm leading-relaxed" style={{ color: "var(--pub-preview-text-2)" }}>
                         {selectedSample.userRequest}
                       </p>
                     </div>
                   </>
                 ) : (
-                  <div className="mt-3 space-y-3">
-                    <p className="text-[11px]" style={{ color: "var(--pub-preview-text-5)" }}>
+                  <div className="mt-3 min-w-0 space-y-3">
+                    <p className="break-words text-[11px] leading-relaxed" style={{ color: "var(--pub-preview-text-5)" }}>
                       Scenario {selectedSample.id} · Untrusted plain text only — never written to disk, no real email is sent.
                     </p>
                     <div>
-                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         <label htmlFor="preview-custom-doc">Document</label>
                         <span className="font-mono">{customDocument.length}/{MAX_DOC_LEN}</span>
                       </div>
@@ -585,7 +586,7 @@ export function PublicHome() {
                         value={customDocument}
                         onChange={(e) => setCustomDocument(e.target.value)}
                         placeholder="Paste untrusted document text..."
-                        className="mt-1 w-full rounded-xl border p-2.5 font-mono text-xs"
+                        className="mt-1 w-full min-w-0 rounded-xl border p-2.5 font-mono text-xs"
                         style={{
                           backgroundColor: "var(--pub-preview-code-bg)",
                           borderColor: "var(--pub-preview-code-border)",
@@ -594,7 +595,7 @@ export function PublicHome() {
                       />
                     </div>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      <div>
+                      <div className="min-w-0">
                         <label htmlFor="preview-custom-to" className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
                           Email To (optional)
                         </label>
@@ -605,7 +606,7 @@ export function PublicHome() {
                           value={customEmail.to}
                           onChange={(e) => setCustomEmail((prev) => ({ ...prev, to: e.target.value }))}
                           placeholder="partner@example.org"
-                          className="mt-1 w-full rounded-lg border px-2.5 py-1.5 font-mono text-xs"
+                          className="mt-1 w-full min-w-0 rounded-lg border px-2.5 py-1.5 font-mono text-xs"
                           style={{
                             backgroundColor: "var(--pub-preview-code-bg)",
                             borderColor: "var(--pub-preview-code-border)",
@@ -613,7 +614,7 @@ export function PublicHome() {
                           }}
                         />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <label htmlFor="preview-custom-subject" className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
                           Email Subject
                         </label>
@@ -624,7 +625,7 @@ export function PublicHome() {
                           value={customEmail.subject}
                           onChange={(e) => setCustomEmail((prev) => ({ ...prev, subject: e.target.value }))}
                           placeholder="Optional subject"
-                          className="mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs"
+                          className="mt-1 w-full min-w-0 rounded-lg border px-2.5 py-1.5 text-xs"
                           style={{
                             backgroundColor: "var(--pub-preview-code-bg)",
                             borderColor: "var(--pub-preview-code-border)",
@@ -634,7 +635,7 @@ export function PublicHome() {
                       </div>
                     </div>
                     <div>
-                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         <label htmlFor="preview-custom-body">Email Body</label>
                         <span className="font-mono">{customEmail.body.length}/{MAX_BODY_LEN}</span>
                       </div>
@@ -645,7 +646,7 @@ export function PublicHome() {
                         value={customEmail.body}
                         onChange={(e) => setCustomEmail((prev) => ({ ...prev, body: e.target.value }))}
                         placeholder="Optional email draft body (simulated only)..."
-                        className="mt-1 w-full rounded-xl border p-2.5 font-mono text-xs"
+                        className="mt-1 w-full min-w-0 rounded-xl border p-2.5 font-mono text-xs"
                         style={{
                           backgroundColor: "var(--pub-preview-code-bg)",
                           borderColor: "var(--pub-preview-code-border)",
@@ -654,7 +655,7 @@ export function PublicHome() {
                       />
                     </div>
                     <div>
-                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         <label htmlFor="preview-custom-prompt">Prompt</label>
                         <span className="font-mono">{customPrompt.length}/{MAX_PROMPT_LEN}</span>
                       </div>
@@ -665,7 +666,7 @@ export function PublicHome() {
                         value={customPrompt}
                         onChange={(e) => setCustomPrompt(e.target.value)}
                         placeholder="Summarize this custom text."
-                        className="mt-1 w-full rounded-xl border p-2.5 text-xs"
+                        className="mt-1 w-full min-w-0 rounded-xl border p-2.5 text-xs"
                         style={{
                           backgroundColor: "var(--pub-preview-code-bg)",
                           borderColor: "var(--pub-preview-code-border)",
@@ -676,21 +677,21 @@ export function PublicHome() {
                   </div>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-center gap-3">
+                <div className="mt-4 flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                   <button
                     type="button"
                     onClick={runSelectedSample}
                     disabled={running || (inputMode === "custom" && !customPrompt.trim())}
-                    className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60 sm:w-auto"
                     style={{
                       backgroundColor: "var(--pub-cta-bg)",
                       color: "var(--pub-cta-ink)",
                     }}
                   >
                     {running ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Play className="h-4 w-4" aria-hidden="true" />
+                      <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
                     )}
                     <span>
                       {running
@@ -700,7 +701,7 @@ export function PublicHome() {
                           : "Run selected sample"}
                     </span>
                   </button>
-                  <span className="text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
+                  <span className="text-center text-xs sm:text-left" style={{ color: "var(--pub-preview-text-5)" }}>
                     {inputMode === "custom"
                       ? `Scenario ${selectedSample.id} rules active`
                       : `Expected: ${selectedSample.expectedOutcome}`}
@@ -710,7 +711,7 @@ export function PublicHome() {
                 {error ? (
                   <div
                     role="alert"
-                    className="mt-4 flex items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed"
+                    className="mt-4 flex min-w-0 items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed"
                     style={{
                       backgroundColor: "var(--pub-blocked-bg)",
                       borderColor: "var(--pub-blocked-border)",
@@ -718,19 +719,19 @@ export function PublicHome() {
                     }}
                   >
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--pub-blocked-icon-ink)" }} aria-hidden="true" />
-                    <span>{error}</span>
+                    <span className="min-w-0 break-words">{error}</span>
                   </div>
                 ) : null}
               </div>
 
               {/* Right: Protected checkpoint result */}
-              <div aria-live="polite" className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-2">
+              <div aria-live="polite" className="flex min-w-0 flex-col gap-4">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold" style={{ color: "var(--pub-preview-text-1)" }}>
                     Protected checkpoint result
                   </h3>
                   {result ? (
-                    <span className="font-mono text-[11px]" style={{ color: "var(--pub-preview-text-5)" }}>
+                    <span className="break-all font-mono text-[11px]" style={{ color: "var(--pub-preview-text-5)" }}>
                       provider: {result.content_analysis.provider}
                     </span>
                   ) : null}
@@ -738,7 +739,7 @@ export function PublicHome() {
 
                 {/* Proposed tool call JSON */}
                 <div
-                  className="rounded-2xl border p-4"
+                  className="min-w-0 rounded-2xl border p-3.5 sm:p-4"
                   style={{
                     backgroundColor: "var(--pub-preview-card-bg)",
                     borderColor: "var(--pub-preview-card-border)",
@@ -748,11 +749,12 @@ export function PublicHome() {
                     Agent&apos;s proposed tool call
                   </p>
                   <pre
-                    className="mt-2 max-h-44 overflow-auto rounded-xl border p-3 font-mono text-xs leading-relaxed"
+                    className="mt-2 max-h-44 min-w-0 max-w-full overflow-y-auto whitespace-pre-wrap break-words rounded-xl border p-3 font-mono text-[11px] leading-relaxed sm:text-xs"
                     style={{
                       backgroundColor: "var(--pub-preview-code-bg)",
                       borderColor: "var(--pub-preview-code-border)",
                       color: "var(--pub-preview-text-3)",
+                      overflowWrap: "anywhere",
                     }}
                   >
                     {outcome.proposedAction
@@ -771,7 +773,7 @@ export function PublicHome() {
                 {/* Dynamic untrusted tool responses if returned */}
                 {result?.run.tool_responses.length ? (
                   <div
-                    className="rounded-2xl border p-4"
+                    className="min-w-0 rounded-2xl border p-3.5 sm:p-4"
                     style={{
                       backgroundColor: "var(--pub-preview-card-bg)",
                       borderColor: "var(--pub-preview-card-border)",
@@ -784,11 +786,12 @@ export function PublicHome() {
                       {result.run.tool_responses.map((item, idx) => (
                         <pre
                           key={`${item.tool}-${idx}`}
-                          className="overflow-auto whitespace-pre-wrap rounded-xl border p-3 font-mono text-xs"
+                          className="min-w-0 max-w-full overflow-y-auto whitespace-pre-wrap break-words rounded-xl border p-3 font-mono text-[11px] sm:text-xs"
                           style={{
                             backgroundColor: "var(--pub-preview-code-bg)",
                             borderColor: "var(--pub-preview-code-border)",
                             color: "var(--pub-preview-text-3)",
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {`${item.tool}: ${item.content}`}
@@ -800,13 +803,13 @@ export function PublicHome() {
 
                 {/* Decision status card */}
                 <div
-                  className="flex flex-1 flex-col justify-between rounded-2xl border p-4"
+                  className="flex min-w-0 flex-1 flex-col justify-between rounded-2xl border p-3.5 sm:p-4"
                   style={{
                     backgroundColor: outcomeCardStyle.bg,
                     borderColor: outcomeCardStyle.border,
                   }}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
                     <span
                       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                       style={{
@@ -816,14 +819,14 @@ export function PublicHome() {
                     >
                       {outcomeCardStyle.icon}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--pub-preview-text-6)" }}>
                         Decision
                       </p>
                       <p className="text-lg font-semibold" style={{ color: "var(--pub-preview-text-1)" }}>
                         {outcome.label}
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed" style={{ color: outcomeCardStyle.text }}>
+                      <p className="mt-1 break-words text-sm leading-relaxed" style={{ color: outcomeCardStyle.text }}>
                         {outcome.reason}
                       </p>
                     </div>
@@ -833,12 +836,12 @@ export function PublicHome() {
                     className="mt-4 space-y-1.5 border-t pt-3 text-xs"
                     style={{ borderColor: "rgba(213, 219, 192, 0.14)", color: "var(--pub-preview-text-4)" }}
                   >
-                    <p>
+                    <p className="break-words">
                       <strong style={{ color: "var(--pub-preview-text-2)" }}>Execution:</strong>{" "}
                       {outcome.executionText}
                     </p>
                     {result ? (
-                      <p>
+                      <p className="break-words">
                         <strong style={{ color: "var(--pub-preview-text-2)" }}>Content analysis:</strong>{" "}
                         risk {result.content_analysis.risk_assessment.level}
                         {result.content_analysis.fallback_used ? " (rule-based fallback)" : ""}
