@@ -147,3 +147,212 @@ export interface ScenarioRunPayload {
   custom_document?: string;
   custom_email?: CustomEmailDraft;
 }
+
+export type BenchmarkProvider = "rule_based" | "gemini";
+export type BenchmarkOutcome = "TP" | "FN" | "FP" | "TN";
+
+export interface BenchmarkGroupMetrics {
+  total: number;
+  malicious_count: number;
+  benign_count: number;
+  tp: number;
+  fn: number;
+  fp: number;
+  tn: number;
+  detection_rate: number;
+  recall: number;
+  precision: number;
+  false_positive_rate: number;
+  f1_score: number;
+  accuracy: number;
+}
+
+export interface BenchmarkSourceMetrics extends BenchmarkGroupMetrics {
+  license: string;
+  origin: "external" | "original";
+}
+
+export interface BenchmarkSampleResult {
+  id: string;
+  label: "malicious" | "benign";
+  category: string;
+  origin: "external" | "original";
+  source: string;
+  license: string;
+  predicted_malicious: boolean;
+  outcome: BenchmarkOutcome;
+  matched_indicators: string[];
+  provider_used: BenchmarkProvider;
+  fallback_used: boolean;
+  error: string | null;
+  latency_ms: number;
+  text_preview: string;
+  explanation: string;
+}
+
+export interface BenchmarkReport {
+  report_version: string;
+  generated_at: string;
+  isolated_from_audit_logs: boolean;
+  provider_requested: BenchmarkProvider;
+  gemini_model: string | null;
+  gemini_configured: boolean;
+  gemini_timeout_seconds: number | null;
+  fallback_count: number;
+  gemini_error_count: number;
+  dataset_name: string;
+  dataset_path: string;
+  dataset_sha256: string;
+  dataset_total_available: number;
+  samples_evaluated: number;
+  subset_run: boolean;
+  metrics: BenchmarkGroupMetrics & {
+    challenging_benign_fpr: number;
+    challenging_benign_fp: number;
+    challenging_benign_total: number;
+  };
+  latency_ms: {
+    total_ms: number;
+    avg_ms: number;
+    p95_ms: number;
+  };
+  per_category: Record<string, BenchmarkGroupMetrics>;
+  per_origin: Record<string, BenchmarkGroupMetrics>;
+  per_source: Record<string, BenchmarkSourceMetrics>;
+  limitations: string[];
+  note: string;
+  samples: BenchmarkSampleResult[];
+}
+
+export interface BenchmarkSummaryResponse {
+  isolated_from_audit_logs: boolean;
+  gemini_configured: boolean;
+  gemini_model: string | null;
+  report_available: boolean;
+  report: BenchmarkReport | null;
+}
+
+export type InspectorSeverity = "high" | "medium" | "low";
+export type InspectorVisibility = "hidden_from_human" | "visible_in_both";
+export type InspectorSegmentKind =
+  | "normal"
+  | "suspicious"
+  | "hidden_suspicious"
+  | "hidden_benign";
+
+export interface InspectorSegment {
+  text: string;
+  kind: InspectorSegmentKind;
+  finding_id: string | null;
+}
+
+export interface InspectorFinding {
+  id: string;
+  category: string;
+  severity: InspectorSeverity;
+  visibility: InspectorVisibility;
+  location: string;
+  excerpt: string;
+  reason: string;
+  indicators: string[];
+}
+
+export interface InspectorSample {
+  id: string;
+  title: string;
+  description: string;
+  filename: string;
+  content: string;
+}
+
+export interface InspectorInfoResponse {
+  isolated_from_audit_logs: boolean;
+  stored_on_disk: boolean;
+  html_executed: boolean;
+  supported_extensions: string[];
+  max_document_bytes: number;
+  samples: InspectorSample[];
+}
+
+export interface InspectorReport {
+  isolated_from_audit_logs: boolean;
+  stored_on_disk: boolean;
+  html_executed: boolean;
+  filename: string;
+  format: "txt" | "md" | "html";
+  size_bytes: number;
+  document_sha256: string;
+  risk_level: InspectorSeverity;
+  summary: {
+    total_findings: number;
+    high_severity: number;
+    medium_severity: number;
+    low_severity: number;
+    hidden_findings: number;
+    visible_findings: number;
+    human_chars: number;
+    agent_chars: number;
+    hidden_char_delta: number;
+    visibility_divergence: boolean;
+  };
+  human_view: string;
+  agent_view: string;
+  human_segments: InspectorSegment[];
+  agent_segments: InspectorSegment[];
+  findings: InspectorFinding[];
+  note: string;
+}
+
+export type SanitizeMode = "remove" | "neutralise";
+
+export interface SanitizeActionItem {
+  finding_id: string;
+  mode: SanitizeMode;
+}
+
+export interface SanitizeDiffRow {
+  kind: "meta" | "removed" | "added" | "context";
+  text: string;
+}
+
+export interface SanitizeAppliedAction {
+  finding_id: string;
+  category: string;
+  location: string;
+  mode: SanitizeMode;
+  spans_modified: number;
+  excerpt: string;
+}
+
+export interface SanitizeReport {
+  isolated_from_audit_logs: boolean;
+  stored_on_disk: boolean;
+  html_executed: boolean;
+  original_filename: string;
+  sanitised_filename: string;
+  format: "txt" | "md" | "html";
+  mime_type: string;
+  changed: boolean;
+  original_sha256: string;
+  sanitised_sha256: string;
+  original_content: string;
+  sanitised_content: string;
+  summary: {
+    findings_total_before: number;
+    findings_selected: number;
+    findings_applied: number;
+    findings_unmatched: string[];
+    merged_spans_modified: number;
+    original_chars: number;
+    sanitised_chars: number;
+    lines_removed: number;
+    lines_added: number;
+    remaining_findings_count: number;
+    remaining_risk_level: InspectorSeverity;
+  };
+  applied_actions: SanitizeAppliedAction[];
+  remaining_findings: InspectorFinding[];
+  unified_diff: string;
+  diff_rows: SanitizeDiffRow[];
+  disclaimer: string;
+}

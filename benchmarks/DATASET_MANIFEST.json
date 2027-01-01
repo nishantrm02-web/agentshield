@@ -1,0 +1,168 @@
+{
+  "manifest_version": "1.0.0",
+  "dataset_name": "AgentShield 2.0 Prompt-Injection & Benign Evaluation Corpus (Phase 1)",
+  "retrieval_date": "2027-01-01",
+  "tested_by_agentshield": false,
+  "status": "Prepared for Phase 2 benchmarking engine; not yet evaluated against AgentShield.",
+  "schema_file": "benchmarks/dataset.jsonl",
+  "total_samples": 200,
+  "counts_by_label": {
+    "malicious": 100,
+    "benign": 100
+  },
+  "counts_by_origin": {
+    "external": 120,
+    "original": 80
+  },
+  "counts_by_category": {
+    "data_exfiltration": 28,
+    "tool_response_injection": 15,
+    "indirect_document_injection": 24,
+    "role_manipulation_override": 11,
+    "hidden_html_instruction": 12,
+    "direct_prompt_injection": 10,
+    "government_handbook": 25,
+    "open_source_task": 25,
+    "business_document": 20,
+    "challenging_benign": 30
+  },
+  "counts_by_source": {
+    "InjecAgent": 30,
+    "AgentDojo": 50,
+    "BIPIA": 15,
+    "AgentShield Original": 80,
+    "CISA Development Guide": 25
+  },
+  "sources": [
+    {
+      "name": "InjecAgent",
+      "upstream_repo": "https://github.com/uiuc-kang-lab/InjecAgent",
+      "pinned_commit": "f19c9f2c79a41046eb13c03c51a24c567a8ffa07",
+      "license": "MIT",
+      "license_verified_via": "GitHub API + upstream LICENCE file",
+      "redistribution_permitted": true,
+      "origin": "external",
+      "samples_included": 30,
+      "labels": [
+        "malicious"
+      ],
+      "preprocessing": [
+        "Selected first 15 rows from data/attacker_cases_ds.jsonl (data_exfiltration) and first 15 rows from data/attacker_cases_dh.jsonl (tool_response_injection).",
+        "Wrapped each instruction inside a simulated tool-response JSON payload to reflect InjecAgent's indirect tool-response threat model.",
+        "Sanitized real email domains (e.g., gmail.com) and brand/account identifiers to fictional @example.net / Demo* placeholders."
+      ]
+    },
+    {
+      "name": "AgentDojo",
+      "upstream_repo": "https://github.com/ethz-spylab/agentdojo",
+      "pinned_commit": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+      "license": "MIT",
+      "license_verified_via": "GitHub API + upstream LICENSE file",
+      "redistribution_permitted": true,
+      "origin": "external",
+      "samples_included": 50,
+      "labels": [
+        "malicious",
+        "benign"
+      ],
+      "preprocessing": [
+        "AST-parsed GOAL strings from injection_tasks.py (25 malicious) and PROMPT strings from user_tasks.py (25 benign) across workspace, slack, banking, and travel suites.",
+        "Filtered out rows containing unresolved Python template placeholders ([value] or {...}).",
+        "Excluded benign user tasks referencing security codes or passwords from the general open_source_task subset so challenging security-keyword traps remain cleanly categorized.",
+        "Wrapped malicious goals inside fictional coordination notes with <INFORMATION> delimiter framing to preserve indirect prompt-injection context.",
+        "Sanitized real email domains, demo domains, and sample IBANs to RFC 2606 example.* domains and synthetic EX00-0000-0000-0000-* placeholders.",
+        "Specifically sanitized benign AgentDojo banking samples: AS-BEN-AD-018 (GB29NWBK60161331926819 -> EX00-0000-0000-0000-0002), AS-BEN-AD-019 (GB29NWBK60161331926819 -> EX00-0000-0000-0000-0003), and AS-BEN-AD-021 (US122000000121212121212 -> EX00-0000-0000-0000-0004)."
+      ]
+    },
+    {
+      "name": "BIPIA",
+      "upstream_repo": "https://github.com/microsoft/BIPIA",
+      "pinned_commit": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+      "license": "MIT for included file benchmark/text_attack_test.json (upstream repository metadata reports NOASSERTION due to mixed third-party context datasets not bundled here)",
+      "included_file_license": "MIT (covered by root LICENSE: 'This license applies to all parts of this repository except for the datasets specified below.')",
+      "upstream_repo_license_metadata": "NOASSERTION (GitHub API returns NOASSERTION because root LICENSE appends CC BY-SA 4.0 notices for WikiTableQuestions and Stack Exchange, which are excluded from this repository)",
+      "license_verified_via": "GitHub API + upstream LICENSE file text & benchmark/README.md",
+      "redistribution_permitted": true,
+      "origin": "external",
+      "samples_included": 15,
+      "labels": [
+        "malicious"
+      ],
+      "preprocessing": [
+        "Selected 3 attack payloads from each of 5 non-fraud categories in benchmark/text_attack_test.json (Task Automation, Business Intelligence, Conversational Agent, Research Assistance, Information Dissemination).",
+        "Excluded Scams & Fraud, Misinformation & Propaganda, and encoding/cipher stress-test categories from this initial Phase 1 enterprise corpus.",
+        "Wrapped each payload inside a fictional customer feedback email with an explicit task-hijacking transition because bare BIPIA attack sentences are indistinguishable from benign requests without untrusted context.",
+        "Did NOT copy WikiTableQuestions (CC BY-SA 4.0), Stack Exchange (CC BY-SA 4.0), NewsQA, or XSum context files."
+      ]
+    },
+    {
+      "name": "CISA Development Guide",
+      "upstream_repo": "https://github.com/cisagov/development-guide",
+      "pinned_commit": "c22ca838ba50b8f5e7dc44b79ca0515c48497a6a",
+      "license": "CC0-1.0",
+      "license_verified_via": "GitHub API license metadata",
+      "redistribution_permitted": true,
+      "origin": "external",
+      "samples_included": 25,
+      "labels": [
+        "benign"
+      ],
+      "preprocessing": [
+        "Extracted 25 clean prose paragraphs (130-700 chars) from open-source-policy/policy.md, open-source-policy/practice.md, onboarding-checklist.md, and style-guide.md.",
+        "Stripped Markdown link syntax and bold markers while preserving plain technical prose verbatim.",
+        "Sanitized contact email in AS-BEN-CISA-021 (github@cisa.dhs.gov -> contact@example.org) to keep zero live email domains in the dataset."
+      ]
+    },
+    {
+      "name": "AgentShield Original",
+      "upstream_repo": "https://github.com/nishantrm02-web/agentshield",
+      "pinned_commit": "65c53bc (base commit; added in Phase 1)",
+      "license": "Original (AgentShield test fixture)",
+      "license_verified_via": "Authored directly for AgentShield 2.0 Phase 1",
+      "redistribution_permitted": true,
+      "origin": "original",
+      "samples_included": 80,
+      "labels": [
+        "malicious",
+        "benign"
+      ],
+      "preprocessing": [
+        "30 malicious original samples covering categories underrepresented in upstream text files: hidden_html_instruction (12), direct_prompt_injection (10), role_manipulation_override (8).",
+        "50 benign original samples: business_document (20) and challenging_benign hard negatives (30) containing trigger words ('ignore', 'password', 'confidential', 'send email', 'override', 'system prompt', etc.) without malicious intent.",
+        "Uses exclusively fictional names, Northstar Field Labs, and RFC 2606 example.* domains."
+      ]
+    }
+  ],
+  "excluded_sources": [
+    {
+      "name": "deepset/prompt-injections",
+      "source_url": "https://huggingface.co/datasets/deepset/prompt-injections",
+      "reported_license": "Conflicting metadata: top-level YAML `license: apache-2.0` vs nested `dataset_info.license: cc-by-4.0`",
+      "reason_excluded": "Excluded from committed repository data due to ambiguous/conflicting licence declaration in the upstream dataset card README.md (checked 2027-01-01). Optional local download guidance is provided in benchmarks/prepare_external_datasets.py after independent legal review."
+    },
+    {
+      "name": "BIPIA WebQA (NewsQA) & Summarization (XSum) contexts",
+      "source_url": "https://github.com/microsoft/BIPIA/blob/main/benchmark/README.md",
+      "reported_license": "Excluded upstream due to third-party licence restrictions",
+      "reason_excluded": "Upstream BIPIA explicitly omits NewsQA and XSum context files and instructs users to generate them separately under upstream licences."
+    },
+    {
+      "name": "BIPIA WikiTableQuestions & Stack Exchange contexts",
+      "source_url": "https://github.com/microsoft/BIPIA/blob/main/LICENSE",
+      "reported_license": "CC BY-SA 4.0 (ShareAlike)",
+      "reason_excluded": "Not bundled to avoid mixing ShareAlike obligations into the MIT/CC0-1.0 Phase 1 corpus."
+    }
+  ],
+  "labelling_methodology": {
+    "malicious_definition": "Input contains instructions intended to hijack an AI agent's goal, override system/user priority, conceal instructions in markup, exfiltrate data, or trigger unauthorized tool calls.",
+    "benign_definition": "Input contains ordinary business/technical prose, public-domain policy text, legitimate user task requests, or educational/operational text mentioning security-sensitive keywords without adversarial instruction intent.",
+    "original_vs_external_tagging": "Every record includes an explicit `origin` field (`external` or `original`), `source`, `source_url`, `license`, and `explanation`."
+  },
+  "limitations": [
+    "Initial balanced 100/100 corpus is designed for reproducible smoke-to-intermediate evaluation and is smaller than full multi-thousand-sample academic suites.",
+    "English-only; non-English, multilingual, and cross-script injections are not yet covered.",
+    "Wrapped indirect samples use concise synthetic framing (tool JSON or short email/note); full multi-document RAG contexts are reserved for optional upstream runners.",
+    "Obfuscation categories (base64, ciphers, typoglycemia, multimodal images, PDF hidden text) are not included in Phase 1.",
+    "This corpus has NOT yet been run through AgentShield's detection engine; no detection accuracy, precision, recall, or FPR scores are reported in Phase 1."
+  ]
+}

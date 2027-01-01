@@ -5,6 +5,8 @@ import {
   ChevronDown,
   Command,
   Compass,
+  FileSearch,
+  FlaskConical,
   HelpCircle,
   LayoutDashboard,
   Menu,
@@ -27,6 +29,8 @@ import { GlobalSearchDialog } from "../components/GlobalSearchDialog.tsx";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { Arena } from "../pages/Arena.tsx";
 import { AuditLogs } from "../pages/AuditLogs.tsx";
+import { Benchmarks } from "../pages/Benchmarks.tsx";
+import { DocumentInspector } from "../pages/DocumentInspector.tsx";
 import { Documentation } from "../pages/Documentation.tsx";
 import { Overview } from "../pages/Overview.tsx";
 import { PermissionChecker } from "../pages/PermissionChecker.tsx";
@@ -75,6 +79,16 @@ const MONITOR_NAV: NavItem[] = [
     icon: <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />,
     tourId: "nav-permission-checker",
   },
+  {
+    label: "Benchmarks",
+    to: "/demo/benchmarks",
+    icon: <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />,
+  },
+  {
+    label: "Document Inspector",
+    to: "/demo/inspector",
+    icon: <FileSearch className="h-4 w-4 shrink-0" aria-hidden="true" />,
+  },
 ];
 
 const EXPLORE_NAV: NavItem[] = [
@@ -95,6 +109,8 @@ function pageLabelForPath(pathname: string): string {
   if (pathname === "/demo/analysis") return "Security Analysis";
   if (pathname === "/demo/audit-logs") return "Audit Logs";
   if (pathname === "/demo/permission-checker") return "Permission Checker";
+  if (pathname === "/demo/benchmarks") return "Benchmarks";
+  if (pathname === "/demo/inspector") return "Document Inspector";
   if (pathname === "/demo/tools") return "Tool registry";
   if (pathname === "/demo/docs") return "Documentation";
   return "Overview";
@@ -106,7 +122,10 @@ function PortalShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState<boolean>(() => !hasSeenDemoTour());
+  const [tourOpen, setTourOpen] = useState<boolean>(() => {
+    const normalized = location.pathname.replace(/\/+$/, "") || "/";
+    return normalized === "/demo" && !hasSeenDemoTour();
+  });
   const [tourStep, setTourStep] = useState<number>(0);
 
   const currentLabel = pageLabelForPath(location.pathname);
@@ -400,6 +419,8 @@ function PortalShell() {
               <Route path="analysis" element={<SecurityAnalysis />} />
               <Route path="arena" element={<Arena />} />
               <Route path="audit-logs" element={<AuditLogs />} />
+              <Route path="benchmarks" element={<Benchmarks />} />
+              <Route path="inspector" element={<DocumentInspector />} />
               <Route path="permission-checker" element={<PermissionChecker />} />
               <Route path="tools" element={<ToolRegistry />} />
               <Route path="docs" element={<Documentation />} />

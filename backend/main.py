@@ -1845,3 +1845,131 @@ def evaluate_permission(payload: PermissionEvaluationRequest) -> dict[str, Any]:
     if pending_approval:
         response["pending_approval"] = pending_approval
     return response
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Isolated Security Benchmarking Endpoints (never write to audit DB)
+# ---------------------------------------------------------------------------
+
+
+class BenchmarkRunRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider: Literal["rule_based", "gemini"] = "rule_based"
+    max_samples: int | None = Field(default=None, ge=1, le=500)
+
+
+@app.get("/api/benchmarks/summary")
+def get_benchmark_summary() -> dict[str, Any]:
+    from backend.benchmark import (
+        DEFAULT_MANIFEST_PATH,
+        DEFAULT_REPORT_PATH,
+        load_dataset_manifest,
+    )
+
+    api_key_configured = bool(os.getenv("GEMINI_API_KEY", "").strip())
+    manifest = load_dataset_manifest(DEFAULT_MANIFEST_PATH) if DEFAULT_MANIFEST_PATH.is_file() else None
+    report: dict[str, Any] | None = None
+    if DEFAULT_REPORT_PATH.is_file():
+        report = json.loads(DEFAULT_REPORT_PATH.read_text(encoding="utf-8"))
+
+    return {
+        "isolated_from_audit_logs": True,
+        "gemini_configured": api_key_configured,
+        "gemini_model": _get_gemini_model() if api_key_configured else None,
+        "report_available": report is not None,
+        "report": report,
+        "manifest": manifest,
+    }
+
+
+@app.post("/api/benchmarks/run")
+def execute_benchmark_run(payload: BenchmarkRunRequest) -> dict[str, Any]:
+    from backend.benchmark import run_benchmark
+
+    try:
+        # Never persists to disk or writes to SQLite events/pending_approvals.
+        return run_benchmark(
+            provider=payload.provider,
+            output_path=None,
+            max_samples=payload.max_samples,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Isolated Human vs Agent Document Inspector (no disk, no audit DB)
+# ---------------------------------------------------------------------------
+
+
+class DocumentInspectRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    filename: str = Field(..., min_length=1, max_length=160)
+    content: str = Field(..., max_length=100_000)
+
+
+@app.get("/api/inspector/info")
+def get_inspector_info() -> dict[str, Any]:
+    from backend.inspector import (
+        INSPECTOR_SAMPLES,
+        MAX_DOCUMENT_BYTES,
+        SUPPORTED_EXTENSIONS,
+    )
+
+    return {
+        "isolated_from_audit_logs": True,
+        "stored_on_disk": False,
+        "html_executed": False,
+        "supported_extensions": sorted(SUPPORTED_EXTENSIONS.keys()),
+        "max_document_bytes": MAX_DOCUMENT_BYTES,
+        "samples": INSPECTOR_SAMPLES,
+    }
+
+
+@app.post("/api/inspector/inspect")
+def inspect_uploaded_document(payload: DocumentInspectRequest) -> dict[str, Any]:
+    from backend.inspector import InspectorValidationError, inspect_document
+
+    try:
+        return inspect_document(payload.filename, payload.content)
+    except InspectorValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: Isolated Sanitised Document Export (no disk, no audit DB)
+# ---------------------------------------------------------------------------
+
+
+class DocumentSanitizeAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    finding_id: str = Field(..., min_length=1, max_length=32)
+    mode: Literal["remove", "neutralise"] = "remove"
+
+
+class DocumentSanitizeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    filename: str = Field(..., min_length=1, max_length=160)
+    content: str = Field(..., max_length=100_000)
+    actions: list[DocumentSanitizeAction] = Field(default_factory=list, max_length=200)
+
+
+@app.post("/api/inspector/sanitize")
+def sanitize_uploaded_document(payload: DocumentSanitizeRequest) -> dict[str, Any]:
+    from backend.inspector import InspectorValidationError
+    from backend.sanitizer import SanitizerValidationError, sanitize_document
+
+    try:
+        return sanitize_document(
+            payload.filename,
+            payload.content,
+            [a.model_dump() for a in payload.actions],
+        )
+    except (InspectorValidationError, SanitizerValidationError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

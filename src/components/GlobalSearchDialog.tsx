@@ -41,6 +41,18 @@ export const PORTAL_SEARCH_LINKS: SearchLinkItem[] = [
     group: "Monitor",
   },
   {
+    label: "Benchmarks",
+    description: "Isolated 200-sample evaluation metrics, confusion matrix, and sample explorer",
+    to: "/demo/benchmarks",
+    group: "Monitor",
+  },
+  {
+    label: "Document Inspector",
+    description: "Human vs Agent view comparison, hidden instructions, and sanitised export",
+    to: "/demo/inspector",
+    group: "Monitor",
+  },
+  {
     label: "Tool registry",
     description: "Supported agent actions and security boundaries",
     to: "/demo/tools",

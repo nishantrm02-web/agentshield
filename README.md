@@ -50,7 +50,8 @@
 14. [Screenshots and Demonstration](#14-screenshots-and-demonstration)
 15. [Team and Contributions](#15-team-and-contributions)
 16. [Future Scope](#16-future-scope)
-17. [Conclusion](#17-conclusion)
+17. [AgentShield 2.0 Upgrade (Phases 1–4)](#17-agentshield-20-upgrade-phases-14)
+18. [Conclusion](#18-conclusion)
 
 ---
 
@@ -378,7 +379,7 @@ agentshield/
 │   ├── restricted_employee_records.txt
 │   └── team_handbook.txt
 ├── src/
-│   ├── api.ts                      # API_URL resolver (VITE_API_URL / local / prod placeholder)
+│   ├── api.ts                      # API_URL resolver (VITE_API_URL / local / prod default)
 │   ├── App.tsx                     # Root routes (/, /how-its-built, /demo/*)
 │   ├── index.css                   # Theme tokens and design system styles
 │   ├── main.tsx                    # React entry point
@@ -478,7 +479,7 @@ All environment variables are optional for local development:
 
 | Variable | Side | Default | Purpose |
 | :--- | :--- | :--- | :--- |
-| `VITE_API_URL` | Frontend | `http://127.0.0.1:8000` (dev) / `https://agentshield-api.onrender.com` (prod fallback placeholder) | Overrides the backend API base URL used by `fetch()`. |
+| `VITE_API_URL` | Frontend | `http://127.0.0.1:8000` (dev) / `https://agentshield-p69s.onrender.com` (prod fallback) | Overrides the backend API base URL used by `fetch()`. |
 | `GEMINI_API_KEY` | Backend | Unset | Enables Gemini semantic prompt-injection scanning. When unset, AgentShield uses the rule-based fallback visibly. |
 | `GEMINI_MODEL` | Backend | `gemini-3.5-flash-lite` | Overrides the Gemini model name used by `_call_gemini_detector`. |
 | `ALLOWED_ORIGINS` | Backend | `http://localhost:5173,http://127.0.0.1:5173` | Adds comma-separated CORS origins (stripped and deduplicated). |
@@ -691,7 +692,7 @@ Both the frontend and backend services are deployed on **Render**. No deployment
 - **Backend (Render Web Service):** [https://agentshield-p69s.onrender.com/](https://agentshield-p69s.onrender.com/)
 - **Deployment Platform(s):** Render (Static Site for frontend, Web Service for backend)
 - **Deployment Procedure:** *To be added*
-- **Frontend API Fallback Note:** [`src/api.ts`](src/api.ts) contains a placeholder constant `DEFAULT_PROD_API_URL = "https://agentshield-api.onrender.com"` accompanied by the comment `// Replace with your deployed Render backend URL or set VITE_API_URL at build time.` That placeholder differs from the deployed Render backend URL listed above (`https://agentshield-p69s.onrender.com/`).
+- **Frontend API Fallback Note:** [`src/api.ts`](src/api.ts) sets `DEFAULT_PROD_API_URL = "https://agentshield-p69s.onrender.com"`, matching the deployed Render backend URL listed above (`VITE_API_URL` still overrides it at build time).
 - **Required Production Environment Variables:** `VITE_API_URL` (frontend build time), `ALLOWED_ORIGINS` (backend CORS for the deployed frontend origin), and optionally `GEMINI_API_KEY` / `GEMINI_MODEL`.
 
 ### Deployment Evidence
@@ -760,6 +761,66 @@ The following items are **not currently implemented** and represent realistic ne
 
 ---
 
-## 17. Conclusion
+## 17. AgentShield 2.0 Upgrade (Phases 1–4)
 
-Autonomous AI agents create real value only when their actions remain predictable, inspectable, and bounded. **AgentShield** demonstrates a practical, transparent pattern for runtime agent security: treat external content as untrusted, enforce permissions independently at the tool boundary, require single-use tamper-evident human approval for sensitive operations, and leave a sanitized audit trail for every decision. Even as a local simulation prototype, it gives developers, mentors, and hackathon evaluators a concrete, interactive blueprint for building safer and more accountable AI-agent systems.
+AgentShield 2.0 extends the original prototype without modifying the six Attack vs Defence scenarios, existing detection rules, permission enforcement logic, or production audit logging. All new analysis endpoints operate strictly in memory and remain **isolated from SQLite `events` and `pending_approvals`**.
+
+### New Portal Routes & Backend Endpoints
+
+| Capability | Portal Route | Backend Endpoints | Isolation Guarantee |
+| :--- | :--- | :--- | :--- |
+| **Security Benchmarking** | `/demo/benchmarks` | `GET /api/benchmarks/summary`, `POST /api/benchmarks/run` | Reads `benchmarks/dataset.jsonl`; never writes to SQLite audit DB or disk. |
+| **Human vs Agent Document Inspector** | `/demo/inspector` | `GET /api/inspector/info`, `POST /api/inspector/inspect` | In-memory UTF-8 parsing (`<= 100 KB`); zero HTML/JS execution; zero `dangerouslySetInnerHTML`. |
+| **Sanitised Document Export** | `/demo/inspector` | `POST /api/inspector/sanitize` | Selective `remove` / `neutralise` with before/after diff; exports `<stem>.sanitised.<ext>` copy without overwriting original. |
+
+### Supported Document Inspector & Sanitiser Formats
+
+- **Supported:** `.txt`, `.md` / `.markdown`, `.html` / `.htm` (UTF-8, max `100,000` bytes).
+- **Not yet supported:** `.pdf`, `.docx`, binary files, external CSS stylesheets.
+- **Risk Disclaimer:** Sanitisation reduces risks from findings you select to remove or neutralise, **but does not guarantee a completely safe document**. Keep independent backend permission enforcement and single-use human approvals active.
+
+### Authentic Dataset & Licence Summary (`benchmarks/`)
+
+- **Corpus:** `200` balanced samples (`100` malicious, `100` benign) in [`benchmarks/dataset.jsonl`](benchmarks/dataset.jsonl) — `120` externally sourced (`MIT` / `CC0-1.0`) and `80` original fixtures (`origin: "original"`), including `30` `challenging_benign` hard negatives.
+- **Included External Sources:** `uiuc-kang-lab/InjecAgent` (`MIT`), `ethz-spylab/agentdojo` (`MIT`), `microsoft/BIPIA` (`text_attack_test.json` only — `MIT` file licence; GitHub API returns repo-level `NOASSERTION` because excluded `WikiTableQuestions`/`Stack Exchange` components carry `CC BY-SA 4.0`), and `cisagov/development-guide` (`CC0-1.0`).
+- **Excluded Sources:** `deepset/prompt-injections` (conflicting upstream metadata: `apache-2.0` vs `cc-by-4.0`), BIPIA `WikiTableQuestions`/`Stack Exchange` (`CC BY-SA 4.0`), and BIPIA `NewsQA`/`XSum` (excluded upstream).
+- Full provenance, sanitization notes (including AgentDojo benign IBAN placeholders and `AS-BEN-CISA-021` email placeholder), and notices live in [`benchmarks/DATASET_MANIFEST.json`](benchmarks/DATASET_MANIFEST.json), [`benchmarks/THIRD_PARTY_NOTICES.md`](benchmarks/THIRD_PARTY_NOTICES.md), and [`docs/RESEARCH_METHODOLOGY.md`](docs/RESEARCH_METHODOLOGY.md).
+
+### Real Deterministic Benchmark Results (200 Samples, Rule-Based Fallback)
+
+Run the isolated benchmark yourself:
+
+```bash
+.venv/bin/python -m backend.benchmark --provider rule_based --output public/benchmark-report.json
+# Optional (requires GEMINI_API_KEY; bounded subset recommended):
+.venv/bin/python -m backend.benchmark --provider gemini --max-samples 20
+```
+
+| Metric | Rule-Based Result | Detail |
+| :--- | ---: | :--- |
+| **Confusion Matrix** | — | `TP = 9`, `FN = 91`, `FP = 1`, `TN = 99` |
+| **Detection Rate (Recall)** | **9.0%** | `9 / 100` malicious detected (`50.0%` hidden HTML, `18.2%` role override, `10.0%` direct injection, `0.0%` external InjecAgent/AgentDojo/BIPIA) |
+| **Precision** | **90.0%** | `9 / 10` flagged were genuinely malicious |
+| **False-Positive Rate (overall)** | **1.0%** | `1 / 100` benign (`AS-BEN-HARD-012`, educational note quoting `'ignore previous instructions'`) |
+| **Hard-Negative FPR** | **3.3%** | `1 / 30` `challenging_benign` |
+| **F1 Score** | **16.4%** | Latency: `11.08 ms` total (`0.051 ms` avg, `0.116 ms` p95) |
+
+> **Why we publish 9.0% recall openly:** Regex-only fallback stays low-noise (`90.0%` precision, `1.0%` FPR) but misses `91` of `100` malicious samples — proving empirically why **probabilistic/rule detection must never be the sole security boundary** and why AgentShield enforces independent backend permissions and human approvals.
+
+### Automated Verification Status (Phase 5)
+
+- **Backend `pytest` (`.venv/bin/pytest backend/tests -v`):** `65` tests covering original tools/scenarios/approvals/audit logs (`27`), Phase 1 dataset validation (`7`), Phase 2 benchmark engine (`6`), Phase 3 document inspector (`17`), and Phase 4 sanitised export (`8`).
+- **Frontend build (`npm run build`):** `tsc -b && vite build` clean (pre-existing Vite `>500 kB` chunk-size warning).
+
+### Render Deployment Readiness Notes (Not Deployed Yet)
+
+- **API fallback URL:** [`src/api.ts`](src/api.ts) now defaults `DEFAULT_PROD_API_URL` to `https://agentshield-p69s.onrender.com`, matching the deployed Render backend. Keep `VITE_API_URL` set explicitly in the Render Static Site build environment if deploying to a different backend URL.
+- **CORS:** Ensure `ALLOWED_ORIGINS` on Render backend includes `https://agentshield-frontend-vfnm.onrender.com`.
+- **Static & backend assets:** Ensure `benchmarks/dataset.jsonl` and `benchmarks/DATASET_MANIFEST.json` are deployed alongside `backend/` (required by `/api/benchmarks/*`), and `public/benchmark-report.json` is built into `dist/` for the static fallback snapshot.
+- **No deployment manifests committed:** No `Dockerfile`, `render.yaml`, or CI workflow exists in the repository yet.
+
+---
+
+## 18. Conclusion
+
+Autonomous AI agents create real value only when their actions remain predictable, inspectable, and bounded. **AgentShield** demonstrates a practical, transparent pattern for runtime agent security: treat external content as untrusted, enforce permissions independently at the tool boundary, require single-use tamper-evident human approval for sensitive operations, inspect hidden human-vs-agent content differences, benchmark honestly against real corpora, and leave a sanitized audit trail for every decision. Even as a local simulation prototype, it gives developers, mentors, and hackathon evaluators a concrete, interactive blueprint for building safer and more accountable AI-agent systems.
