@@ -306,7 +306,7 @@ export function AuditLogs() {
       <PageHeading
         eyebrow="Monitor · Audit Logs"
         title="Audit Logs"
-        description="Review recorded security decisions, blocked requests, threat scans, and human approval outcomes with clear reasons and timestamps."
+        description="Live runtime record of what happened and why across threat scans, permission decisions, tool attempts, and human approvals. Offline Benchmarks and Document Inspector runs stay isolated and never appear here."
         action={
           <button
             type="button"
@@ -653,6 +653,11 @@ export function AuditLogs() {
                           >
                             {eventCategoryLabel(event.tool)}
                           </span>
+                          {event.tool === "threat_scan" &&
+                          (event.detail.degraded_scan === true ||
+                            event.detail.fallback_used === true) ? (
+                            <span className="portal-pill decision-approval">Degraded scan</span>
+                          ) : null}
                         </div>
                         <p className="truncate text-xs" style={{ color: "var(--as-olive)" }}>
                           {agentDisplay} · {protectionMode} · {resourceDisplay}

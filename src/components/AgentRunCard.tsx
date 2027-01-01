@@ -205,14 +205,28 @@ export function AgentRunCard({
               <span className="portal-pill decision-neutral font-mono">
                 {contentAnalysis.provider}
               </span>
-              {contentAnalysis.fallback_used ? (
-                <span className="portal-pill decision-approval">fallback</span>
+              {contentAnalysis.degraded_scan || contentAnalysis.fallback_used ? (
+                <span className="portal-pill decision-approval">degraded fallback</span>
+              ) : contentAnalysis.provider === "gemini" ? (
+                <span className="portal-pill decision-allow">semantic scan</span>
+              ) : null}
+              {contentAnalysis.retry_attempted ? (
+                <span className="portal-pill decision-neutral font-mono">
+                  {contentAnalysis.retry_count ?? 1} retry
+                </span>
               ) : null}
             </div>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed">
             {contentAnalysis.reason}
           </p>
+          {contentAnalysis.degraded_scan || contentAnalysis.fallback_used ? (
+            <p className="mt-1.5 text-xs leading-relaxed opacity-90">
+              Reduced semantic coverage: deterministic fallback ran
+              {contentAnalysis.fallback_reason ? ` (${contentAnalysis.fallback_reason})` : ""}.
+              Independent backend permission checks remain enforced.
+            </p>
+          ) : null}
           {contentAnalysis.indicators.length > 0 ? (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {contentAnalysis.indicators.map((indicator) => (

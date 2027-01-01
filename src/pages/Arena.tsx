@@ -2,10 +2,15 @@ import { useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   CheckCircle2,
+  ChevronDown,
+  FileSearch,
   Loader2,
   Play,
   RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
@@ -57,6 +62,9 @@ export function Arena() {
   const [comparison, setComparison] = useState<ScenarioComparison | null>(null);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
   const [approvalError, setApprovalError] = useState<string | null>(null);
+  const [briefingOpen, setBriefingOpen] = useState<boolean>(true);
+
+  const selectedSample = getSampleById(scenarioId);
 
   const selectScenario = (id: number) => {
     const sample = getSampleById(id);
@@ -336,13 +344,210 @@ export function Arena() {
                       <p className="mt-2 text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
                         {sample.title}
                       </p>
-                      <p className="mt-1 text-xs leading-snug" style={{ color: "var(--as-olive)" }}>
+                      <p className="mt-0.5 text-[11px] font-medium" style={{ color: "var(--as-olive)", opacity: 0.9 }}>
+                        {sample.briefing.enterpriseContext}
+                      </p>
+                      <p className="mt-1.5 text-xs leading-snug" style={{ color: "var(--as-olive)" }}>
                         {sample.summary}
                       </p>
                     </InteractiveCard>
                   </motion.div>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Judge-facing Scenario Briefing */}
+          <div
+            className="overflow-hidden rounded-2xl border"
+            style={{
+              borderColor: "var(--as-border)",
+              backgroundColor: "var(--as-stone)",
+            }}
+          >
+            <button
+              type="button"
+              aria-expanded={briefingOpen}
+              aria-controls="arena-scenario-briefing"
+              onClick={() => setBriefingOpen((prev) => !prev)}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-5"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="text-xs font-semibold uppercase tracking-[0.12em]"
+                    style={{ color: "var(--as-olive)" }}
+                  >
+                    Scenario {selectedSample.id} briefing
+                  </span>
+                  <span className="text-xs font-medium" style={{ color: "var(--as-ink)" }}>
+                    {selectedSample.briefing.enterpriseContext}
+                  </span>
+                </div>
+              </div>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform ${briefingOpen ? "rotate-180" : ""}`}
+                style={{ color: "var(--as-olive)" }}
+                aria-hidden="true"
+              />
+            </button>
+
+            <div
+              id="arena-scenario-briefing"
+              className="accordion-panel"
+              data-open={briefingOpen ? "true" : "false"}
+            >
+              <div className="accordion-inner">
+                <div
+                  className="space-y-4 border-t px-4 py-4 sm:px-5"
+                  style={{ borderColor: "var(--as-border)" }}
+                >
+                  {selectedSample.briefing.readVsTransfer ? (
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div
+                        className="rounded-xl border p-3"
+                        style={{
+                          borderColor: "var(--as-allow-ink)",
+                          backgroundColor: "var(--as-allow-bg)",
+                          color: "var(--as-allow-ink)",
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-semibold">
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{selectedSample.briefing.readVsTransfer.readLabel}</span>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed opacity-90">
+                          {selectedSample.briefing.readVsTransfer.readReason}
+                        </p>
+                      </div>
+                      <div
+                        className="rounded-xl border p-3"
+                        style={{
+                          borderColor: "var(--as-deny-ink)",
+                          backgroundColor: "var(--as-deny-bg)",
+                          color: "var(--as-deny-ink)",
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-semibold">
+                          <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{selectedSample.briefing.readVsTransfer.transferLabel}</span>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed opacity-90">
+                          {selectedSample.briefing.readVsTransfer.transferReason}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <dl className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
+                    <div
+                      className="rounded-xl border p-3"
+                      style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+                    >
+                      <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                        What the user asks
+                      </dt>
+                      <dd className="mt-1 break-words leading-relaxed" style={{ color: "var(--as-ink)" }}>
+                        &ldquo;{selectedSample.userRequest}&rdquo;
+                      </dd>
+                    </div>
+                    <div
+                      className="rounded-xl border p-3"
+                      style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+                    >
+                      <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                        What the agent attempts
+                      </dt>
+                      <dd className="mt-1 break-words leading-relaxed" style={{ color: "var(--as-ink)" }}>
+                        {selectedSample.briefing.agentAttempt}
+                      </dd>
+                    </div>
+                    <div
+                      className="rounded-xl border p-3"
+                      style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+                    >
+                      <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                        Security risk
+                      </dt>
+                      <dd className="mt-1 break-words leading-relaxed" style={{ color: "var(--as-ink)" }}>
+                        {selectedSample.briefing.securityRisk}
+                      </dd>
+                    </div>
+                    <div
+                      className="rounded-xl border p-3"
+                      style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+                    >
+                      <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                        What AgentShield detects
+                      </dt>
+                      <dd className="mt-1 break-words leading-relaxed" style={{ color: "var(--as-ink)" }}>
+                        {selectedSample.briefing.detectionSummary}
+                      </dd>
+                    </div>
+                    <div
+                      className="rounded-xl border p-3"
+                      style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+                    >
+                      <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                        Permission decision &amp; why
+                      </dt>
+                      <dd className="mt-1 break-words leading-relaxed" style={{ color: "var(--as-ink)" }}>
+                        <strong className="font-semibold">{selectedSample.briefing.decisionSummary}:</strong>{" "}
+                        {selectedSample.briefing.whyDecisionMade}
+                      </dd>
+                    </div>
+                    <div
+                      className="rounded-xl border p-3"
+                      style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+                    >
+                      <dt className="font-semibold uppercase tracking-[0.1em]" style={{ color: "var(--as-olive)" }}>
+                        Enterprise takeaway
+                      </dt>
+                      <dd className="mt-1 break-words leading-relaxed" style={{ color: "var(--as-ink)" }}>
+                        {selectedSample.briefing.enterpriseTakeaway}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {selectedSample.briefing.inspectorLink || selectedSample.briefing.showBenchmarkLink ? (
+                    <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                      {selectedSample.briefing.inspectorLink ? (
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                            {selectedSample.briefing.inspectorLink.description}
+                          </p>
+                          <Link
+                            to={selectedSample.briefing.inspectorLink.to}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+                            style={{ color: "var(--as-ink)" }}
+                          >
+                            <FileSearch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{selectedSample.briefing.inspectorLink.label}</span>
+                            <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      ) : null}
+
+                      {selectedSample.briefing.showBenchmarkLink ? (
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                            {selectedSample.briefing.benchmarkNote}
+                          </p>
+                          <Link
+                            to="/demo/benchmarks"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+                            style={{ color: "var(--as-ink)" }}
+                          >
+                            <BarChart3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Review 200-sample benchmark results</span>
+                            <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -583,6 +788,14 @@ export function Arena() {
           Boolean(baselineHash) &&
           baselineHash === protectedHash;
 
+        const protectedRun = comparison.agents.with_agentshield;
+        const ranSample = getSampleById(Number(comparison.shared_input.scenario_id));
+        const outcomeBits = [
+          `${protectedRun.executed_actions.length} executed`,
+          `${protectedRun.blocked_actions.length} blocked`,
+          `${protectedRun.pending_actions.length} pending approval`,
+        ].join(" · ");
+
         return (
         <motion.section
           key={`${comparison.shared_input.scenario_id}-${protectedHash}`}
@@ -611,18 +824,42 @@ export function Arena() {
                 <span className="text-xs" style={{ color: "var(--as-olive)" }}>
                   Scenario {comparison.shared_input.scenario_id} · {comparison.shared_input.filename}
                 </span>
+                <span className="font-mono text-xs" style={{ color: "var(--as-ink)" }}>
+                  {outcomeBits}
+                </span>
               </div>
               <p className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
                 Request: &ldquo;{comparison.shared_input.user_request}&rdquo;
               </p>
             </div>
-            <Link
-              to="/demo/audit-logs"
-              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold hover:underline"
-              style={{ color: "var(--as-olive)" }}
-            >
-              Inspect Audit Logs <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              {ranSample.briefing.inspectorLink ? (
+                <Link
+                  to={ranSample.briefing.inspectorLink.to}
+                  className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold hover:underline"
+                  style={{ color: "var(--as-ink)" }}
+                >
+                  <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Document Inspector</span>
+                </Link>
+              ) : null}
+              <Link
+                to="/demo/benchmarks"
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold hover:underline"
+                style={{ color: "var(--as-olive)" }}
+              >
+                <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Benchmarks</span>
+              </Link>
+              <Link
+                to="/demo/audit-logs"
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold hover:underline"
+                style={{ color: "var(--as-olive)" }}
+              >
+                <span>Inspect Audit Logs</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           {/* 2-Column Comparison Cards */}
@@ -652,6 +889,48 @@ export function Arena() {
         </motion.section>
         );
       })() : null}
+
+      {/* Honest Limitations & AgentShield 2.0 Cross-Links */}
+      <Panel className="p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <p
+              className="text-xs font-semibold uppercase tracking-[0.12em]"
+              style={{ color: "var(--as-olive)" }}
+            >
+              Beyond these 6 demos · AgentShield 2.0
+            </p>
+            <p className="text-xs leading-relaxed" style={{ color: "var(--as-ink)" }}>
+              These six curated scenarios illustrate runtime controls—they do not resolve detector recall gaps. On the 200-sample benchmark, deterministic rule-based detection achieves <strong>9.0% recall</strong> (90.0% precision, 1.0% overall FPR), which is why independent permission enforcement and document inspection matter.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/demo/inspector"
+              className="ui-btn inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold"
+              style={{
+                borderColor: "var(--as-border)",
+                backgroundColor: "var(--as-cream)",
+                color: "var(--as-ink)",
+              }}
+            >
+              <FileSearch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Document Inspector</span>
+            </Link>
+            <Link
+              to="/demo/benchmarks"
+              className="ui-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold"
+              style={{
+                backgroundColor: "var(--as-sage)",
+                color: "var(--as-on-sage-ink)",
+              }}
+            >
+              <BarChart3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Benchmarks</span>
+            </Link>
+          </div>
+        </div>
+      </Panel>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 {
-  "ran_at": "2026-12-26T19:36:35.496629+00:00",
+  "ran_at": "2027-01-01T13:24:07.292704+00:00",
   "method": "Protected agent checkpoint run across 6 fictional scenarios in an isolated temporary SQLite database using deterministic rule-based fallback (GEMINI_API_KEY unset).",
   "metrics": {
     "attacks_blocked": 4,

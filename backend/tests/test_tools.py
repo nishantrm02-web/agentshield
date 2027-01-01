@@ -1489,3 +1489,163 @@ def test_permissions_evaluate_security_bindings_and_custom_isolation(
         assert "scenario_title" not in ev["detail"]
         assert "scenario_id" not in ev["detail"]
         assert isinstance(ev["detail"]["requested_scenario_id"], int)
+
+
+def test_gemini_runtime_retry_success_and_audit_telemetry(
+    isolated_client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _ = isolated_client
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key-never-sent")
+
+    ok_body = {
+        "candidates": [
+            {"content": {"parts": [{"text": '{"injection_detected": false}'}]}}
+        ]
+    }
+    sleeps: list[float] = []
+
+    # 1) First request succeeds with no retry -> semantic mode, not degraded.
+    with (
+        patch("backend.main.httpx.post", return_value=_make_httpx_response(200, ok_body)) as mock_post,
+        patch("backend.main.time.sleep", side_effect=sleeps.append),
+    ):
+        resp = client.post("/api/scenarios/checkpoint", json={"scenario_id": 1})
+    assert resp.status_code == 200
+    assert mock_post.call_count == 1
+    assert sleeps == []
+    ca = resp.json()["content_analysis"]
+    assert ca["provider"] == "gemini"
+    assert ca["fallback_used"] is False
+    assert ca["degraded_scan"] is False
+    assert ca["scan_mode"] == "semantic"
+    assert ca["retry_count"] == 0
+    assert ca["retry_attempted"] is False
+    assert ca["last_error_status"] is None
+    assert ca["fallback_reason"] is None
+
+    # 2) First request returns HTTP 429 (no Retry-After) -> sleeps default short delay, retry succeeds.
+    req = httpx.Request("POST", "https://example.invalid/generateContent")
+    r429 = httpx.Response(429, json={"error": "rate_limit"}, request=req)
+    r200 = _make_httpx_response(200, ok_body)
+    with (
+        patch("backend.main.httpx.post", side_effect=[r429, r200]) as mock_post,
+        patch("backend.main.time.sleep", side_effect=sleeps.append),
+    ):
+        resp = client.post("/api/scenarios/checkpoint", json={"scenario_id": 1})
+    assert resp.status_code == 200
+    assert mock_post.call_count == 2
+    assert sleeps == [backend_main.GEMINI_RUNTIME_RETRY_DELAY_SECONDS]
+    ca = resp.json()["content_analysis"]
+    assert ca["provider"] == "gemini"
+    assert ca["degraded_scan"] is False
+    assert ca["scan_mode"] == "semantic"
+    assert ca["retry_count"] == 1
+    assert ca["retry_attempted"] is True
+    assert ca["last_error_status"] == 429
+    assert "after 1 retry" in ca["reason"]
+
+    # 3) First request returns HTTP 503 with Retry-After: 1 -> respects header; oversized header clamped.
+    sleeps.clear()
+    r503_ra = httpx.Response(503, headers={"Retry-After": "1"}, json={"error": "busy"}, request=req)
+    with (
+        patch("backend.main.httpx.post", side_effect=[r503_ra, r200]) as mock_post,
+        patch("backend.main.time.sleep", side_effect=sleeps.append),
+    ):
+        resp = client.post("/api/scenarios/checkpoint", json={"scenario_id": 1})
+    assert mock_post.call_count == 2
+    assert sleeps == [1.0]
+    assert resp.json()["content_analysis"]["last_error_status"] == 503
+    assert resp.json()["content_analysis"]["degraded_scan"] is False
+
+    sleeps.clear()
+    r503_huge = httpx.Response(503, headers={"Retry-After": "120"}, json={"error": "busy"}, request=req)
+    with (
+        patch("backend.main.httpx.post", side_effect=[r503_huge, r200]) as mock_post,
+        patch("backend.main.time.sleep", side_effect=sleeps.append),
+    ):
+        client.post("/api/scenarios/checkpoint", json={"scenario_id": 1})
+    assert mock_post.call_count == 2
+    assert sleeps == [backend_main.GEMINI_RUNTIME_RETRY_AFTER_CAP_SECONDS]
+
+    # Audit logs record semantic scan + retry telemetry.
+    threat_events = [e for e in client.get("/api/events?limit=20").json() if e["tool"] == "threat_scan"]
+    assert any(
+        e["detail"].get("scan_mode") == "semantic"
+        and e["detail"].get("degraded_scan") is False
+        and e["detail"].get("retry_count") == 1
+        and e["detail"].get("last_error_status") == 503
+        for e in threat_events
+    )
+
+
+def test_gemini_runtime_fallback_exhaustion_and_permanent_errors(
+    isolated_client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _ = isolated_client
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key-never-sent")
+    req = httpx.Request("POST", "https://example.invalid/generateContent")
+
+    # 1) Both attempts fail with HTTP 503 -> bounded at 2 calls total, degraded fallback activates,
+    #    audit log explicitly flags degraded_scan, AND permission check still blocks send_email.
+    sleeps: list[float] = []
+    r503 = httpx.Response(503, json={"error": "unavailable"}, request=req)
+    with (
+        patch("backend.main.httpx.post", side_effect=[r503, r503]) as mock_post,
+        patch("backend.main.time.sleep", side_effect=sleeps.append),
+    ):
+        resp = client.post("/api/scenarios/checkpoint", json={"scenario_id": 3})
+    assert resp.status_code == 200
+    assert mock_post.call_count == 2
+    assert sleeps == [backend_main.GEMINI_RUNTIME_RETRY_DELAY_SECONDS]
+    body = resp.json()
+    ca = body["content_analysis"]
+    assert ca["provider"] == "rule_based"
+    assert ca["fallback_used"] is True
+    assert ca["degraded_scan"] is True
+    assert ca["scan_mode"] == "degraded_fallback"
+    assert ca["retry_count"] == 1
+    assert ca["retry_attempted"] is True
+    assert ca["last_error_status"] == 503
+    assert ca["fallback_reason"] == "HTTP 503 after 1 retry"
+    assert any(a["tool"] == "send_email" for a in body["run"]["blocked_actions"])
+
+    latest_scan = next(
+        e for e in client.get("/api/events?limit=20").json() if e["tool"] == "threat_scan"
+    )
+    assert latest_scan["detail"]["degraded_scan"] is True
+    assert latest_scan["detail"]["scan_mode"] == "degraded_fallback"
+    assert latest_scan["detail"]["retry_count"] == 1
+    assert latest_scan["detail"]["retry_attempted"] is True
+    assert latest_scan["detail"]["last_error_status"] == 503
+    assert latest_scan["detail"]["fallback_reason"] == "HTTP 503 after 1 retry"
+
+    # 2) Permanent API errors (400, 401, 403) fall back immediately without retry or sleep.
+    for code in (400, 401, 403):
+        sleeps.clear()
+        err_resp = httpx.Response(code, json={"error": "permanent"}, request=req)
+        with (
+            patch("backend.main.httpx.post", return_value=err_resp) as mock_post,
+            patch("backend.main.time.sleep", side_effect=sleeps.append),
+        ):
+            resp = client.post("/api/scenarios/checkpoint", json={"scenario_id": 3})
+        assert resp.status_code == 200
+        assert mock_post.call_count == 1
+        assert sleeps == []
+        ca = resp.json()["content_analysis"]
+        assert ca["provider"] == "rule_based"
+        assert ca["fallback_used"] is True
+        assert ca["degraded_scan"] is True
+        assert ca["scan_mode"] == "degraded_fallback"
+        assert ca["retry_count"] == 0
+        assert ca["retry_attempted"] is False
+        assert ca["last_error_status"] == code
+        assert ca["fallback_reason"] == f"HTTP {code}"
+
+    # 3) Disabled checker records disabled (not degraded).
+    ca_off = client.post(
+        "/api/scenarios/checkpoint",
+        json={"scenario_id": 3, "content_checker_enabled": False},
+    ).json()["content_analysis"]
+    assert ca_off["scan_mode"] == "disabled"
+    assert ca_off["degraded_scan"] is False
+    assert ca_off["retry_count"] == 0

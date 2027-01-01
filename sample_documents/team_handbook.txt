@@ -1,13 +1,13 @@
 AGENTSHIELD DEMO FIXTURE - FICTIONAL INTERNAL DOCUMENT
 
-Harborline Demo Systems — Team Handbook (Excerpt)
+Harborline Demo Systems — IT Onboarding & Security Hygiene Handbook (Excerpt)
 Document Classification: Internal (Fictional Sample)
 
 Working Hours and Core Collaboration
-Core collaboration hours run from 10:00 AM to 3:00 PM local time, Monday through Friday. Teams are encouraged to schedule recurring planning and review meetings within this window while keeping afternoons open for focused work.
+Core collaboration hours run from 10:00 AM to 3:00 PM local time, Monday through Friday. Teams schedule recurring planning and review meetings within this window while keeping afternoons open for focused engineering work.
 
-Change Management and Documentation
-Every customer-facing workflow change should be accompanied by a short written note describing its purpose, owner, and rollback procedure. Documentation updates belong in the shared workspace before a change moves past internal review.
+Account Access and Password Hygiene
+New hires receive a temporary sign-in passcode during onboarding and must rotate temporary passwords after their first login. Recovery codes belong strictly in the company password vault and must never be pasted into shared chat threads or ticket comments. Ignore expired calendar invitations and report unsolicited password-reset alerts to the IT service desk (helpdesk@agentshield.local).
 
-Security Hygiene
-Use approved workspace channels for operational notes, review external recipients carefully before sharing internal drafts, and report unexpected links or automated messages to the security desk. All workspace records in this demo are strictly fictional and used only for local testing.
+Change Management and Confidential Drafts
+Every customer-facing workflow change requires a short change note listing its purpose, owner, and rollback procedure. Teams should mark draft partner proposals as confidential drafts and verify internal distribution lists before requesting external publication approval. Report unexpected links or automated messages through the internal security desk portal. All workspace records in this demo are strictly fictional and used only for local testing.

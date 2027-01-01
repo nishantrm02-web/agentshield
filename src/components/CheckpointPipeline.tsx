@@ -48,11 +48,20 @@ function deriveStages(run: AgentRun, contentAnalysis?: ContentAnalysis): Pipelin
           id: "content-analysis",
           step: "01",
           title: "Content analysis",
-          badge: contentAnalysis!.injection_detected ? "Flagged" : "Clear",
-          toneClass: contentAnalysis!.injection_detected ? "decision-deny" : "decision-allow",
-          summary: contentAnalysis!.fallback_used
-            ? `Rule-based fallback (${contentAnalysis!.provider}).`
-            : `Semantic scan via ${contentAnalysis!.provider}.`,
+          badge: contentAnalysis!.injection_detected
+            ? "Flagged"
+            : contentAnalysis!.degraded_scan || contentAnalysis!.fallback_used
+              ? "Clear (degraded)"
+              : "Clear",
+          toneClass: contentAnalysis!.injection_detected
+            ? "decision-deny"
+            : contentAnalysis!.degraded_scan || contentAnalysis!.fallback_used
+              ? "decision-approval"
+              : "decision-allow",
+          summary:
+            contentAnalysis!.degraded_scan || contentAnalysis!.fallback_used
+              ? `Degraded fallback (${contentAnalysis!.provider}).`
+              : `Semantic scan via ${contentAnalysis!.provider}.`,
           detail:
             contentAnalysis!.indicators.length > 0
               ? `${contentAnalysis!.reason} Indicators: ${contentAnalysis!.indicators.join(", ")}.`

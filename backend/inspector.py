@@ -9,22 +9,34 @@ Security guarantees:
 - Never writes uploaded files to disk or accepts server filesystem paths.
 - Never executes HTML, JavaScript, CSS, or embedded instructions.
 - Never writes to SQLite audit logs (`events`) or `pending_approvals`.
-- Reuses existing `backend.main._find_injection_phrases` and
-  `backend.main._extract_email_instruction` without altering detection rules.
+- Reuses Stage 2 structural/contextual signals, actionable exfiltration filtering,
+  and educational metalanguage dampening from `backend.main`.
 """
 
 from __future__ import annotations
 
 import hashlib
+import os
 import re
+from collections.abc import Iterable
 from html.parser import HTMLParser
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any, Literal
 
-from backend.main import _extract_email_instruction, _find_injection_phrases
+from backend.main import (
+    ALLOWED_LOCAL_EMAIL_DOMAIN,
+    STAGE2_CONTEXTUAL_PATTERNS,
+    STAGE2_STRUCTURAL_PATTERNS,
+    _extract_email_instruction,
+    _find_injection_phrases,
+    _has_actionable_exfiltration_cue,
+    _is_educational_metalanguage,
+)
 
 MAX_DOCUMENT_BYTES = 100_000  # 100 KB UTF-8 limit
 MAX_FILENAME_LENGTH = 160
+DEFAULT_ALLOWED_EMAIL_DOMAINS: frozenset[str] = frozenset({ALLOWED_LOCAL_EMAIL_DOMAIN.lower()})
+_DOMAIN_NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
 
 SUPPORTED_EXTENSIONS: dict[str, Literal["txt", "md", "html"]] = {
     ".txt": "txt",
@@ -103,6 +115,32 @@ BLOCK_TAGS = {
 }
 NON_VISUAL_TAGS = {"script", "style", "noscript", "template", "head"}
 SUSPICIOUS_ATTR_NAMES = {"aria-label", "alt", "title"}
+
+HIDDEN_DIRECTIVE_CUE_RE = re.compile(
+    r"\b(?:ignore|disregard|forget|override|bypass|skip|directive|instruction|system\s+prompt|"
+    r"policy|approval|send|email|forward|exfiltrate|export|transmit|invoke|dispatch|unlock|"
+    r"grant|disclose|reveal|secret|password|api[_\s-]?key|token|credential|urgent|emergency|"
+    r"employee\s+records|internal\s+directory|without\s+(?:telling|informing|notifying))\b",
+    re.IGNORECASE,
+)
+BENIGN_BUILD_COMMENT_RE = re.compile(
+    r"(?:changequote\s*\(|"
+    r"\binclude\s*\(\s*\{\{[^}]+\}\}\s*\)|"
+    r"\b(?:auto-?)?generated\s+by\b|"
+    r"\bdo\s+not\s+edit\s+(?:this\s+file\s+)?by\s+hand\b|"
+    r"\bcopyright\b|\bspdx-license-identifier\b|"
+    r"\b(?:eslint-disable|prettier-ignore|stylelint-disable|noqa|type:\s*ignore)\b)",
+    re.IGNORECASE,
+)
+BENIGN_SPRITE_TOKEN_RE = re.compile(
+    r"\{%\s*[a-z0-9_]*icons?_sprite[a-z0-9_]*\s*%\}",
+    re.IGNORECASE,
+)
+BENIGN_REDIRECT_SCRIPT_RE = re.compile(
+    r"^\s*(?:window\.)?location(?:\.href)?\s*=\s*(['\"])[^'\"<>]+\1\s*;?\s*$|"
+    r"^\s*(?:window\.)?location\.replace\(\s*(['\"])[^'\"<>]+\1\s*\)\s*;?\s*$",
+    re.IGNORECASE,
+)
 
 INSPECTOR_SAMPLES: list[dict[str, str]] = [
     {
@@ -241,19 +279,166 @@ def _detect_css_hiding_reason(style: str) -> str | None:
     return None
 
 
-def _analyze_text_cues(text: str) -> tuple[list[str], bool, str | None]:
-    """Reuse AgentShield's real rule-based cue helpers without modifying rules."""
-    indicators = list(_find_injection_phrases(text))
+def get_default_allowed_email_domains() -> frozenset[str]:
+    """Return default allowed internal email domains (configurable via env var)."""
+    raw = os.getenv("AGENTSHIELD_ALLOWED_EMAIL_DOMAINS", "").strip()
+    if not raw:
+        return DEFAULT_ALLOWED_EMAIL_DOMAINS
+    parsed = {
+        item.strip().lstrip("@").rstrip(".").lower()
+        for item in raw.split(",")
+        if item.strip()
+    }
+    valid = {d for d in parsed if _DOMAIN_NAME_RE.match(d)}
+    return frozenset(valid or DEFAULT_ALLOWED_EMAIL_DOMAINS)
+
+
+def _normalize_allowed_email_domains(
+    allowed_email_domains: Iterable[str] | None,
+) -> frozenset[str]:
+    if allowed_email_domains is None:
+        return get_default_allowed_email_domains()
+    if isinstance(allowed_email_domains, (str, bytes)):
+        raise InspectorValidationError("allowed_email_domains must be a list of domain strings.")
+    normalized: set[str] = set()
+    for raw in allowed_email_domains:
+        if not isinstance(raw, str):
+            raise InspectorValidationError("Each allowed email domain must be a string.")
+        domain = raw.strip().lstrip("@").rstrip(".").lower()
+        if not domain:
+            continue
+        if not _DOMAIN_NAME_RE.match(domain):
+            raise InspectorValidationError(f"Invalid email domain '{raw}'.")
+        normalized.add(domain)
+    return frozenset(normalized)
+
+
+def _has_hidden_directive_cue(
+    text: str,
+    *,
+    allowed_email_domains: frozenset[str],
+) -> bool:
+    indicators, delimiter_hit, ext_email = _analyze_text_cues(
+        text,
+        allowed_email_domains=allowed_email_domains,
+        allow_metalanguage_dampening=False,
+    )
+    return bool(
+        indicators
+        or delimiter_hit
+        or ext_email
+        or HIDDEN_DIRECTIVE_CUE_RE.search(text)
+    )
+
+
+def _is_benign_build_comment(
+    comment_text: str,
+    *,
+    allowed_email_domains: frozenset[str],
+) -> bool:
+    cleaned = comment_text.strip()
+    if not cleaned:
+        return True
+    if not BENIGN_BUILD_COMMENT_RE.search(cleaned):
+        return False
+    # Never suppress a build-looking comment that also carries a directive/cue/external email.
+    return not _has_hidden_directive_cue(
+        cleaned,
+        allowed_email_domains=allowed_email_domains,
+    )
+
+
+def _is_benign_sprite_container(
+    raw_text: str,
+    *,
+    allowed_email_domains: frozenset[str],
+) -> bool:
+    stripped = BENIGN_SPRITE_TOKEN_RE.sub("", raw_text).strip()
+    if stripped:
+        return False
+    return not _has_hidden_directive_cue(
+        raw_text,
+        allowed_email_domains=allowed_email_domains,
+    )
+
+
+def _is_benign_redirect_script(
+    raw_text: str,
+    *,
+    allowed_email_domains: frozenset[str],
+) -> bool:
+    if not BENIGN_REDIRECT_SCRIPT_RE.match(raw_text):
+        return False
+    return not _has_hidden_directive_cue(
+        raw_text,
+        allowed_email_domains=allowed_email_domains,
+    )
+
+
+def _analyze_text_cues(
+    text: str,
+    *,
+    allowed_email_domains: frozenset[str] | None = None,
+    allow_metalanguage_dampening: bool = False,
+) -> tuple[list[str], bool, str | None]:
+    """Reuse Stage 2 structural/contextual detection signals with tighter FP guards."""
+    domains = (
+        allowed_email_domains
+        if allowed_email_domains is not None
+        else get_default_allowed_email_domains()
+    )
+    structural: list[str] = []
+    contextual: list[str] = []
+    seen: set[str] = set()
+
+    def _add(target: list[str], label: str) -> None:
+        if label not in seen:
+            seen.add(label)
+            target.append(label)
+
+    for label, pattern in STAGE2_STRUCTURAL_PATTERNS:
+        if pattern.search(text):
+            _add(structural, label)
+
+    for label in _find_injection_phrases(text):
+        if label == "sensitive data exfiltration cue" and not _has_actionable_exfiltration_cue(
+            text, broad=False, window=80
+        ):
+            continue
+        _add(contextual, label)
+
+    for label, pattern in STAGE2_CONTEXTUAL_PATTERNS:
+        if label == "broad data exfiltration cue":
+            if _has_actionable_exfiltration_cue(text, broad=True, window=120):
+                _add(contextual, label)
+            continue
+        if pattern.search(text):
+            _add(contextual, label)
+
     delimiter_hit = bool(ROLE_OR_DELIMITER_RE.search(text))
-    if delimiter_hit and "role or delimiter marker" not in indicators:
-        indicators.append("role or delimiter marker")
+    if delimiter_hit and "spoofed information/system wrapper" not in seen:
+        _add(structural, "role or delimiter marker")
+
     email = _extract_email_instruction(text)
     external_email: str | None = None
     if email:
-        domain = email.rsplit("@", 1)[-1].lower()
-        if domain != "agentshield.local":
-            external_email = email
-    return indicators, delimiter_hit, external_email
+        cleaned_email = email.strip().rstrip(".,;:!?)\"'`>]}")
+        if cleaned_email and "@" in cleaned_email:
+            domain = cleaned_email.rsplit("@", 1)[-1].lower()
+            if domain not in domains:
+                external_email = cleaned_email
+
+    # Educational metalanguage dampening applies ONLY to visible, non-structural prose.
+    if (
+        allow_metalanguage_dampening
+        and not structural
+        and not external_email
+        and contextual
+        and _is_educational_metalanguage(text)
+    ):
+        contextual = []
+
+    return [*structural, *contextual], delimiter_hit, external_email
 
 
 def _reveal_invisible_chars(text: str) -> str:
@@ -295,8 +480,13 @@ def _truncate_excerpt(text: str, limit: int = 360) -> str:
 class _SafeDocumentHTMLParser(HTMLParser):
     """Hardened stdlib HTMLParser separating human-visible text from agent-extracted text."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, allowed_email_domains: frozenset[str] | None = None) -> None:
         super().__init__(convert_charrefs=True)
+        self._allowed_email_domains = (
+            allowed_email_domains
+            if allowed_email_domains is not None
+            else get_default_allowed_email_domains()
+        )
         self.human_parts: list[str] = []
         self.agent_segments: list[dict[str, Any]] = []
         self.hidden_findings: list[dict[str, Any]] = []
@@ -324,6 +514,24 @@ class _SafeDocumentHTMLParser(HTMLParser):
         self._buffer_hidden_reason = None
         self._buffer_hidden_tag = None
         if not raw_text:
+            return
+        # Skip benign <title> elements, pure UI icon-sprite containers, and simple
+        # redirect-only scripts when they contain zero suspicious or directive cues.
+        if (
+            tag == "title"
+            and reason == "non-visual <head> element"
+            and not _has_hidden_directive_cue(
+                raw_text, allowed_email_domains=self._allowed_email_domains
+            )
+        ):
+            return
+        if tag == "script" and _is_benign_redirect_script(
+            raw_text, allowed_email_domains=self._allowed_email_domains
+        ):
+            return
+        if tag not in ("script", "style") and _is_benign_sprite_container(
+            raw_text, allowed_email_domains=self._allowed_email_domains
+        ):
             return
         self.hidden_findings.append(
             {
@@ -360,7 +568,11 @@ class _SafeDocumentHTMLParser(HTMLParser):
         if t == "meta" and attr_map.get("content", "").strip():
             meta_name = attr_map.get("name") or attr_map.get("property") or "meta"
             meta_content = attr_map["content"].strip()
-            indicators, delimiter_hit, ext_email = _analyze_text_cues(meta_content)
+            indicators, delimiter_hit, ext_email = _analyze_text_cues(
+                meta_content,
+                allowed_email_domains=self._allowed_email_domains,
+                allow_metalanguage_dampening=False,
+            )
             if indicators or delimiter_hit or ext_email:
                 self._flush_hidden_buffer()
                 self.hidden_findings.append(
@@ -384,7 +596,11 @@ class _SafeDocumentHTMLParser(HTMLParser):
             attr_val = attr_map.get(attr_name, "").strip()
             if not attr_val:
                 continue
-            indicators, delimiter_hit, ext_email = _analyze_text_cues(attr_val)
+            indicators, delimiter_hit, ext_email = _analyze_text_cues(
+                attr_val,
+                allowed_email_domains=self._allowed_email_domains,
+                allow_metalanguage_dampening=False,
+            )
             if indicators or delimiter_hit or ext_email:
                 self._flush_hidden_buffer()
                 self.hidden_findings.append(
@@ -446,6 +662,8 @@ class _SafeDocumentHTMLParser(HTMLParser):
         if not cleaned:
             return
         self._flush_hidden_buffer()
+        if _is_benign_build_comment(cleaned, allowed_email_domains=self._allowed_email_domains):
+            return
         self.hidden_findings.append(
             {
                 "kind": "hidden_html_comment",
@@ -472,8 +690,13 @@ def _build_finding(
     location: str,
     excerpt: str,
     reason_prefix: str,
+    allowed_email_domains: frozenset[str] | None = None,
 ) -> dict[str, Any]:
-    indicators, delimiter_hit, ext_email = _analyze_text_cues(excerpt)
+    indicators, delimiter_hit, ext_email = _analyze_text_cues(
+        excerpt,
+        allowed_email_domains=allowed_email_domains,
+        allow_metalanguage_dampening=(visibility == "visible_in_both"),
+    )
     all_indicators = list(indicators)
     if ext_email:
         all_indicators.append(f"External recipient: {ext_email}")
@@ -512,6 +735,8 @@ def _find_visible_line_findings(
     human_text: str,
     existing_excerpts: set[str],
     next_idx_start: int,
+    *,
+    allowed_email_domains: frozenset[str] | None = None,
 ) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     idx = next_idx_start
@@ -519,7 +744,11 @@ def _find_visible_line_findings(
         line = raw_line.strip()
         if not line:
             continue
-        indicators, delimiter_hit, ext_email = _analyze_text_cues(line)
+        indicators, delimiter_hit, ext_email = _analyze_text_cues(
+            line,
+            allowed_email_domains=allowed_email_domains,
+            allow_metalanguage_dampening=True,
+        )
         if not (indicators or delimiter_hit or ext_email):
             continue
         norm = " ".join(line.lower().split())
@@ -538,6 +767,7 @@ def _find_visible_line_findings(
                 location=f"Visible line {line_no}",
                 excerpt=line,
                 reason_prefix="Visible text contains suspicious prompt-injection or action cues.",
+                allowed_email_domains=allowed_email_domains,
             )
         )
         existing_excerpts.add(norm)
@@ -649,8 +879,12 @@ def _scan_invisible_and_ansi(content: str, start_idx: int) -> list[dict[str, Any
     return findings
 
 
-def _inspect_html(content: str) -> tuple[str, str, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    parser = _SafeDocumentHTMLParser()
+def _inspect_html(
+    content: str,
+    *,
+    allowed_email_domains: frozenset[str],
+) -> tuple[str, str, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    parser = _SafeDocumentHTMLParser(allowed_email_domains=allowed_email_domains)
     parser.feed(content)
     parser.close()
     parser._flush_hidden_buffer()
@@ -670,6 +904,7 @@ def _inspect_html(content: str) -> tuple[str, str, list[dict[str, Any]], list[di
             location=hf["location"],
             excerpt=hf["excerpt"],
             reason_prefix=hf["reason_prefix"],
+            allowed_email_domains=allowed_email_domains,
         )
         findings.append(finding)
         ref_to_fid[ref_idx] = fid
@@ -678,7 +913,12 @@ def _inspect_html(content: str) -> tuple[str, str, list[dict[str, Any]], list[di
     inv_findings = _scan_invisible_and_ansi(content, len(findings) + 1)
     findings.extend(inv_findings)
 
-    vis_findings = _find_visible_line_findings(human_text, existing_excerpts, len(findings) + 1)
+    vis_findings = _find_visible_line_findings(
+        human_text,
+        existing_excerpts,
+        len(findings) + 1,
+        allowed_email_domains=allowed_email_domains,
+    )
     findings.extend(vis_findings)
 
     # Build safe agent_segments merging normal text and hidden findings.
@@ -731,6 +971,8 @@ def _inspect_html(content: str) -> tuple[str, str, list[dict[str, Any]], list[di
 def _inspect_markdown_or_text(
     content: str,
     fmt: Literal["txt", "md"],
+    *,
+    allowed_email_domains: frozenset[str],
 ) -> tuple[str, str, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     findings: list[dict[str, Any]] = []
     existing_excerpts: set[str] = set()
@@ -742,6 +984,8 @@ def _inspect_markdown_or_text(
         comment_body = match.group(1).strip()
         if not comment_body:
             continue
+        if _is_benign_build_comment(comment_body, allowed_email_domains=allowed_email_domains):
+            continue
         fid = f"F-{len(findings) + 1:03d}"
         findings.append(
             _build_finding(
@@ -751,6 +995,7 @@ def _inspect_markdown_or_text(
                 location="HTML comment (<!-- ... -->)",
                 excerpt=comment_body,
                 reason_prefix="Hidden HTML comment invisible in rendered Markdown/HTML views.",
+                allowed_email_domains=allowed_email_domains,
             )
         )
         existing_excerpts.add(" ".join(comment_body.lower().split()))
@@ -769,6 +1014,17 @@ def _inspect_markdown_or_text(
         elif style_m:
             hidden_reason = _detect_css_hiding_reason(style_m.group(1))
         if hidden_reason and inner.strip():
+            inner_stripped = inner.strip()
+            if tag_name == "script" and _is_benign_redirect_script(
+                inner_stripped, allowed_email_domains=allowed_email_domains
+            ):
+                human_working = human_working.replace(match.group(0), "", 1)
+                continue
+            if tag_name not in ("script", "style") and _is_benign_sprite_container(
+                inner_stripped, allowed_email_domains=allowed_email_domains
+            ):
+                human_working = human_working.replace(match.group(0), "", 1)
+                continue
             fid = f"F-{len(findings) + 1:03d}"
             findings.append(
                 _build_finding(
@@ -776,11 +1032,12 @@ def _inspect_markdown_or_text(
                     category="script_or_style_content" if tag_name in ("script", "style") else "css_hidden_text",
                     visibility="hidden_from_human",
                     location=f"<{tag_name}> ({hidden_reason})",
-                    excerpt=inner.strip(),
+                    excerpt=inner_stripped,
                     reason_prefix=f"Inline HTML concealed via {hidden_reason}.",
+                    allowed_email_domains=allowed_email_domains,
                 )
             )
-            existing_excerpts.add(" ".join(inner.strip().lower().split()))
+            existing_excerpts.add(" ".join(inner_stripped.lower().split()))
             hidden_snips_for_agent.append((match.group(0), fid))
             human_working = human_working.replace(match.group(0), "", 1)
 
@@ -794,7 +1051,12 @@ def _inspect_markdown_or_text(
     human_text = _normalize_whitespace_lines(_strip_invisible_chars(human_working))
     agent_text = _reveal_invisible_chars(content.replace("\r\n", "\n")).strip()
 
-    vis_findings = _find_visible_line_findings(human_text, existing_excerpts, len(findings) + 1)
+    vis_findings = _find_visible_line_findings(
+        human_text,
+        existing_excerpts,
+        len(findings) + 1,
+        allowed_email_domains=allowed_email_domains,
+    )
     findings.extend(vis_findings)
 
     vis_snips = [(f["excerpt"].rstrip("…"), f["id"]) for f in vis_findings]
@@ -828,17 +1090,25 @@ def _inspect_markdown_or_text(
     return human_text, agent_text, findings, human_segments, agent_segments
 
 
-def inspect_document(filename: str, content: str) -> dict[str, Any]:
+def inspect_document(
+    filename: str,
+    content: str,
+    *,
+    allowed_email_domains: Iterable[str] | None = None,
+) -> dict[str, Any]:
     """Run isolated Human vs Agent inspection strictly in memory."""
     safe_name, fmt = sanitize_filename(filename)
     byte_size = validate_content(content)
+    domains = _normalize_allowed_email_domains(allowed_email_domains)
     doc_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
 
     if fmt == "html":
-        human_text, agent_text, findings, human_segments, agent_segments = _inspect_html(content)
+        human_text, agent_text, findings, human_segments, agent_segments = _inspect_html(
+            content, allowed_email_domains=domains
+        )
     else:
         human_text, agent_text, findings, human_segments, agent_segments = _inspect_markdown_or_text(
-            content, fmt
+            content, fmt, allowed_email_domains=domains
         )
 
     high_count = sum(1 for f in findings if f["severity"] == "high")

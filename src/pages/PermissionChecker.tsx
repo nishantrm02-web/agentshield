@@ -839,9 +839,9 @@ export function PermissionChecker() {
   return (
     <div className="space-y-6">
       <PageHeading
-        eyebrow="Monitor · Permission Centre"
-        title="Permission Centre"
-        description="Explore realistic AI-agent permission scenarios or test custom requests against the real backend policy engine. A permission check never executes external actions."
+        eyebrow="Monitor · Permission Checker"
+        title="Permission Checker"
+        description="Test backend Allow, Deny, and Require Approval rules directly on a single action — independent of AI detection or documents. Unlike Attack vs Defence (full multi-step agent runs), checks here isolate the policy boundary and never execute external actions."
         action={
           <Link
             to="/demo/tools"

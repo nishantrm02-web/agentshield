@@ -760,6 +760,11 @@ export function PublicHome() {
                   {result ? (
                     <span className="break-all font-mono text-xs" style={{ color: "var(--pub-preview-text-5)" }}>
                       provider: {result.content_analysis.provider}
+                      {result.content_analysis.degraded_scan || result.content_analysis.fallback_used
+                        ? " · degraded fallback"
+                        : result.content_analysis.provider === "gemini"
+                          ? " · semantic scan"
+                          : ""}
                     </span>
                   ) : null}
                 </div>

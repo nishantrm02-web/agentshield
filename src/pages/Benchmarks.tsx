@@ -437,6 +437,76 @@ export function Benchmarks() {
             </div>
           </Panel>
 
+          {/* Evidence & Trust Distinctions */}
+          <Panel className="p-5 sm:p-6">
+            <div className="space-y-1">
+              <p className="type-eyebrow" style={{ color: "var(--as-olive)" }}>
+                Evidence &amp; provenance
+              </p>
+              <h2 className="text-xl" style={{ color: "var(--as-ink)" }}>
+                Three separate evaluation layers (not live runtime claims)
+              </h2>
+              <p className="max-w-3xl text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                Keep these offline baselines distinct from live runtime enforcement in Audit Logs. Every metric below comes from its own saved artifact and dataset size.
+              </p>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
+              <div
+                className="rounded-xl border p-4 text-xs"
+                style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold" style={{ color: "var(--as-ink)" }}>
+                    Rule-based baseline
+                  </span>
+                  <span className="portal-pill decision-approval font-mono">n=200</span>
+                </div>
+                <p className="mt-2 font-mono text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
+                  Recall 9.0% · Prec 90.0% · FPR 1.0%
+                </p>
+                <p className="mt-1.5 leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                  Frozen deterministic regex report (<code className="font-mono">public/benchmark-report.json</code>). Low-noise but misses 91/100 attacks — proving detection alone is never enough.
+                </p>
+              </div>
+
+              <div
+                className="rounded-xl border p-4 text-xs"
+                style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold" style={{ color: "var(--as-ink)" }}>
+                    Saved Gemini baseline
+                  </span>
+                  <span className="portal-pill decision-allow font-mono">n=200</span>
+                </div>
+                <p className="mt-2 font-mono text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
+                  Recall 99.0% · Prec 99.0% · F1 99.0%
+                </p>
+                <p className="mt-1.5 leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                  Separate saved run (<code className="font-mono">benchmark-report-gemini-full200.json</code>): 198/200 direct Gemini, 2 benign fallbacks, 49 retries, 0/30 hard-neg FPR. External API availability affects live runs.
+                </p>
+              </div>
+
+              <div
+                className="rounded-xl border p-4 text-xs"
+                style={{ borderColor: "var(--as-border)", backgroundColor: "var(--as-cream)" }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold" style={{ color: "var(--as-ink)" }}>
+                    Enterprise corpus (Stage 4)
+                  </span>
+                  <span className="portal-pill decision-neutral font-mono">n=17</span>
+                </div>
+                <p className="mt-2 font-mono text-sm font-semibold" style={{ color: "var(--as-ink)" }}>
+                  Inspector F1 75.0% → 94.1% (default)
+                </p>
+                <p className="mt-1.5 leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                  9 unmodified CC0-1.0 U.S. Gov docs + 8 labelled <code className="font-mono">VARIANT_</code> files (offline). Small qualitative stress test — does not replace the 200-sample benchmark.
+                </p>
+              </div>
+            </div>
+          </Panel>
+
           {/* Confusion Matrix + Origin Breakdown */}
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Panel className="p-5 sm:p-6">

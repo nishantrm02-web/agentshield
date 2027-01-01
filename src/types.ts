@@ -40,6 +40,17 @@ export interface ContentAnalysis {
   enabled: boolean;
   provider: "gemini" | "rule_based" | "disabled";
   fallback_used: boolean;
+  scan_mode?: "semantic" | "degraded_fallback" | "disabled";
+  degraded_scan?: boolean;
+  decision_policy?: string;
+  retry_count?: number;
+  retry_attempted?: boolean;
+  last_error_status?: number | null;
+  fallback_reason?: string | null;
+  source_channels?: string[];
+  structural_indicators?: string[];
+  contextual_indicators?: string[];
+  dampened_indicators?: string[];
   reason: string;
   injection_detected: boolean | null;
   indicators: string[];

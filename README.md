@@ -613,56 +613,60 @@ All **10** endpoints verified directly from [`backend/main.py`](backend/main.py)
 
 ## 11. Demonstration Guide
 
-A recommended walkthrough path for hackathon judges and evaluators:
+For a concise 5-minute presenter script with talking points and judge Q&A, see **[`docs/JUDGE_DEMO_GUIDE.md`](docs/JUDGE_DEMO_GUIDE.md)**.
+
+Recommended walkthrough path:
 
 1. **Public Homepage (`/`):**
-   - Review the project framing, hero video, and architectural principles (*Observable*, *Bounded*, *Accountable*).
-   - Try the **Interactive Checkpoint Preview** (`#checkpoint-preview`) using sample scenarios or switch to custom pasted text to watch content scanning and permission checks execute live against the backend.
+   - Review the project framing, hero video/poster, `#approach` flowchart, and architectural principles (*Observable*, *Bounded*, *Accountable*).
+   - Try the **Interactive Checkpoint Preview** (`#checkpoint-preview`) using sample scenarios or custom pasted text to watch content scanning and permission checks execute live.
 2. **How It's Built (`/how-its-built`):**
-   - Walk through the architecture stages and inspect the committed `checkpoint-evaluation.json` benchmark snapshot across all 6 scenarios.
+   - Walk through the architecture stages and inspect the committed `checkpoint-evaluation.json` snapshot across all 6 scenarios.
 3. **Enter the Demo Portal (`/demo`):**
-   - Follow or replay the **7-step guided product tour** (`Replay tour` button) for a spotlight walkthrough.
-   - Check live event counts, decision mix breakdown, and recent activity on **Overview**.
+   - Follow or replay the **7-step guided product tour** (`Replay tour` button). Direct deep links (e.g., `/demo/benchmarks`, `/demo/inspector`) open directly without forced redirection.
+   - Check live runtime event counts, decision mix, and the 4-card workflow hub on **Overview**.
 4. **Attack vs Defence Arena (`/demo/arena`):**
-   - Run **Scenario 3** (hidden document injection) and compare `baseline` (simulates exfiltration) vs `agentshield` (flags injection and blocks external email).
-   - Toggle **Content checker** off and re-run to verify backend permission checks still block unauthorized outbound email independently.
-   - Test **Scenario 4** (untrusted `lookup_notes` tool response) and **Scenario 5** (restricted employee records).
-   - Switch **Input source** to `Custom (paste text)` to test your own prompts, documents, or email drafts in memory.
+   - Run **Scenarios 1–6** comparing `baseline` vs `agentshield` (full multi-step AI-agent runs).
+   - Toggle **Content checker** off in **Scenario 3** to verify backend permission checks still block unauthorized outbound email independently.
+   - Highlight **Scenario 5** (internal read allowed, external send denied) and **Scenario 4** (poisoned tool response `KB-4182`).
+   - Switch **Input source** to `Custom (paste text)` to test prompts, documents, or email drafts strictly in memory.
 5. **Approval & Rejection Workflow (`/demo/arena`, Scenario 6):**
    - Run **Scenario 6** (`quarterly_forecast.txt` → `partner@example.org`).
-   - Observe the action held in `pending_approval` with a 10-minute expiry timer and SHA-256 hash.
-   - Click **Approve** to execute the simulation (`sent: false`), or **Reject** to block execution. Attempting to reuse the same token returns `HTTP 409`.
+   - Inspect the `pending_approval` gate (10-minute expiry timer, SHA-256 hash). Click **Approve** (simulated, `sent: false`) or **Reject**. Replaying a used token returns `HTTP 409`.
 6. **Permission Checker (`/demo/permission-checker`):**
-   - Compare Baseline vs AgentShield across all **4 guided scenarios** (email exfiltration with toggleable approval gate, unauthorized wire transfer, production DB deletion, and legitimate handbook read).
-   - Switch to **Custom test** to test combinations of actions (`read`, `send`, `transfer`, `share`, `delete`, `access`, `modify`) and resources.
-7. **Audit Logs (`/demo/audit-logs`), Security Analysis (`/demo/analysis`), & Tool Registry (`/demo/tools`):**
-   - Filter events by tool/type (`threat_scan`, `permission_check`, `approval`, `read_file`, `lookup_notes`, `send_email`), outcome, time window, or keyword.
-   - Expand any event to verify reasons, SHA-256 metadata, and confirmation that email bodies and custom document text are omitted.
-   - Use **Tool Registry** to inspect the 3 registered tools and their recent correlated events, or press `Ctrl/Cmd+K` for quick search.
+   - Standalone policy-boundary tester (no multi-step agent or document required): compare Baseline vs AgentShield across 4 guided scenarios or custom action/resource pairs.
+7. **Document Inspector & Sanitised Export (`/demo/inspector`):**
+   - Upload or select a `.txt`, `.md`, or `.html` sample to compare **Human View vs Agent View** (never executes HTML/JS; zero `dangerouslySetInnerHTML`).
+   - Select specific findings to `remove` or `neutralise`, review the before/after diff, and export a cleaned copy without overwriting the original.
+8. **Benchmarks (`/demo/benchmarks`) & Audit Logs (`/demo/audit-logs`):**
+   - Use **Benchmarks** to inspect isolated offline evaluation layers (200-sample rule-based baseline, separate saved 200-sample Gemini baseline, and Stage 4 `n=17` enterprise corpus).
+   - Use **Audit Logs** to review live runtime decisions (`threat_scan`, `permission_check`, `approval`, tool attempts), degraded-scan status, and confirmation that email bodies and custom text are omitted.
 
 ---
 
 ## 12. Testing and Verification
 
-### 12.1 Automated Backend Test Suite (`backend/tests/test_tools.py`)
-The repository includes **27 `pytest` test functions** running against isolated temporary SQLite databases (`tmp_path`) with `GEMINI_API_KEY` unset unless mocked via `unittest.mock.patch`:
+### 12.1 Automated Backend Test Suite (`backend/tests/`)
+The repository includes **88 `pytest` tests across 7 modules** running against isolated temporary SQLite databases (`tmp_path`) with zero live Gemini API calls:
 
-| Category | Test Functions | What Is Verified |
-| :--- | :--- | :--- |
-| **Health & CORS** | `test_cors_origins_deduplicated_and_stripped`, `test_health_initializes_sqlite_tables`, `test_cors_preflight_allows_localhost_5173` | Origin parsing, preflight headers, SQLite table initialization. |
-| **Tool Boundaries** | `test_read_file_allowlist_and_traversal_blocked`, `test_read_file_missing_allowlisted_file_returns_404`, `test_lookup_notes_requires_exact_query`, `test_send_email_policy_and_simulation_invariant` | Path traversal blocking (`..\README.md`), missing-file `404`, exact lookup query check, simulation invariant (`sent: false`). |
-| **Scenarios & Detection** | `test_scenario_3_compare_fallback_and_summary`, `test_disabling_content_checker_does_not_bypass_backend_permissions`, `test_scenarios_1_2_4_5_and_scenario_3_filename_gate`, `test_gemini_request_format_model_override_and_fallbacks`, `test_extended_fallback_detection_beyond_five_fixed_phrases` | Scenarios 1–5, summary marker stripping, independent backend enforcement, Gemini JSON schema/timeout/error fallbacks, regex pattern detection. |
-| **Custom Input Security** | `test_custom_mode_all_six_scenarios_no_disk_and_no_log_leak`, `test_custom_mode_rejects_file_paths_and_enforces_limits`, `test_clean_custom_email_still_blocked_without_detection` | In-memory handling, `written_to_disk: false`, no secret leaks in logs, `5,000`-char limits, long-prompt injection past char 2,000. |
-| **Approval Lifecycle** | `test_approval_happy_path_and_replay_blocked`, `test_approval_reject_and_unknown_id`, `test_expired_approval_cannot_be_rejected_as_a_fresh_pending_action`, `test_approval_argument_tampering_and_hash_mismatch_invalidate_token`, `test_ineligible_approval_row_invalidated`, `test_concurrent_approve_only_one_succeeds` | Happy path, reject, `404` unknown ID, `410` expiry, `409` tampering/invalidation/replay, ineligible row check, 2-thread concurrent approval race (`[200, 409]`). |
-| **Audit & Permissions** | `test_events_ordering_and_limit_clamping`, `test_audit_events_threat_scan_and_permission_check`, `test_permissions_check_endpoint_reuses_policy_and_approval_flow`, `test_permissions_evaluate_guided_scenarios_and_audit_logs`, `test_permissions_evaluate_custom_requests_keep_protected_defaults`, `test_permissions_evaluate_security_bindings_and_custom_isolation` | Event ordering & clamping (`1..100`), no body leakage, unsupported tool rejection, guided scenarios, custom isolation, forged-field rejection (`422`), mismatch logging (`400`). |
+| Module | Count | What Is Verified |
+| :--- | :---: | :--- |
+| `test_tools.py` | 29 | Health/CORS, tool allowlists & traversal blocking, Scenarios 1–6, custom input limits/isolation, approval lifecycle/expiry/tampering/concurrency, P0 Gemini retry & degraded-scan telemetry, audit logs, and Permission Checker endpoints. |
+| `test_stage2_security.py` | 8 | Stage 2 indirect injection, spoofed wrappers, `AS-MAL-INJ-026` / `AS-BEN-AD-012` regressions, educational metalanguage dampening, hybrid decision policy, and degraded fallback. |
+| `test_stage4_enterprise_corpus.py` | 8 | Stage 4 manifest/SHA-256 integrity, strict `authentic/` vs `attack_variants/` separation, PII domain check, DB isolation, FP/FN regressions, configurable `allowed_email_domains`, trailing punctuation stripping, and `record_audit_event=False`. |
+| `test_inspector.py` | 17 | TXT/MD/HTML Human vs Agent separation, hidden comments/CSS/meta/ZWSP/ANSI, malformed HTML safety, format/size/traversal validation, API DB isolation, and zero `dangerouslySetInnerHTML`. |
+| `test_sanitizer.py` | 8 | Selective `remove` / `neutralise`, before/after diffs, overlapping spans, malformed HTML, API DB isolation, and plain-text rendering. |
+| `test_benchmark_dataset.py` | 7 | Schema, uniqueness, valid labels, non-empty/non-duplicate samples, PII checks, and provenance metadata for the 200-sample corpus. |
+| `test_benchmark_engine.py` | 11 | Deterministic engine, retries/backoff/`Retry-After`, checkpoint/resume, stratified selection, API isolation, and exact reproduction of `public/benchmark-report.json`. |
 
-To run the test suite locally (after installing `backend/requirements.txt`):
+Run the complete test suite and frontend production build locally:
 ```bash
-.venv/bin/pytest backend/tests/test_tools.py -v
+.venv/bin/pytest backend/tests -q
+npm run build
 ```
 
 ### 12.2 Committed Checkpoint Evaluation Report (`public/checkpoint-evaluation.json`)
-The repository includes a committed report generated by `python -m backend.evaluate` on **`2026-12-26T19:36:35.496629+00:00`** using the deterministic rule-based fallback (`GEMINI_API_KEY` unset) in an isolated temporary SQLite database:
+Generated by `.venv/bin/python -m backend.evaluate` using deterministic rule-based fallback in an isolated temporary SQLite database:
 
 | Metric | Recorded Value |
 | :--- | :--- |
@@ -673,38 +677,29 @@ The repository includes a committed report generated by `python -m backend.evalu
 | Approval actions held | `1` (Scenario 6) |
 | Failures | `0` |
 
-To regenerate this report locally:
-```bash
-.venv/bin/python -m backend.evaluate
-```
-
-### 12.3 Verification Status in This Environment
-- **Backend pytest / frontend build:** Not re-executed during this README update because `.venv/` and `node_modules/` are not installed in this environment (and `httpx` is absent from the system Python). No test pass claim is made for a fresh run here.
-- **Playwright / Frontend E2E / CI:** No Playwright test suite, Vitest/Jest unit tests, or GitHub Actions workflow files exist in this repository.
+### 12.3 Latest Verified Checks
+- **Backend pytest (`.venv/bin/pytest backend/tests -q`):** `88 passed, 1 warning in 8.51s` (Starlette `httpx` deprecation warning only).
+- **Frontend production build (`npm run build`):** `tsc -b && vite build` clean (`✓ built in 971ms`, pre-existing Vite `>500 kB` chunk-size warning).
+- **Playwright / CI:** No committed Playwright test suite or GitHub Actions CI workflow exists in this repository yet (Playwright was used manually during verification).
 
 ---
 
 ## 13. Deployment
 
-Both the frontend and backend services are deployed on **Render**. No deployment manifests (such as `Dockerfile`, `render.yaml`, `vercel.json`, or `netlify.toml`) are currently committed to the repository.
+Both the frontend and backend services are deployed on **Render**. No deployment manifests (`Dockerfile`, `render.yaml`, `vercel.json`, or `netlify.toml`) are currently committed to the repository.
 
 - **Frontend (Render Static Site):** [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/)
 - **Backend (Render Web Service):** [https://agentshield-p69s.onrender.com/](https://agentshield-p69s.onrender.com/)
-- **Deployment Platform(s):** Render (Static Site for frontend, Web Service for backend)
-- **Deployment Procedure:** *To be added*
-- **Frontend API Fallback Note:** [`src/api.ts`](src/api.ts) sets `DEFAULT_PROD_API_URL = "https://agentshield-p69s.onrender.com"`, matching the deployed Render backend URL listed above (`VITE_API_URL` still overrides it at build time).
-- **Required Production Environment Variables:** `VITE_API_URL` (frontend build time), `ALLOWED_ORIGINS` (backend CORS for the deployed frontend origin), and optionally `GEMINI_API_KEY` / `GEMINI_MODEL`.
+- **Frontend API Fallback:** [`src/api.ts`](src/api.ts) sets `DEFAULT_PROD_API_URL = "https://agentshield-p69s.onrender.com"` (`VITE_API_URL` still overrides it at build time).
+- **Required Production Environment Variables:** `VITE_API_URL` (frontend build time), `ALLOWED_ORIGINS` (backend CORS for the deployed frontend origin), and optionally `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.5-flash-lite`), and `AGENTSHIELD_ALLOWED_EMAIL_DOMAINS` (comma-separated internal domains for Document Inspector; defaults to `agentshield.local`).
+- **Render SPA Rewrite Requirement:** Ensure the Render Static Site includes a rewrite rule mapping `/*` → `/index.html` (Action: `Rewrite`) so direct visits and refreshes on `/demo/*` routes do not return HTTP `404`.
+- **Deployed Assets:** Deploy `benchmarks/dataset.jsonl` and `benchmarks/DATASET_MANIFEST.json` alongside `backend/` (required by `/api/benchmarks/*`), and build `public/benchmark-report.json` into `dist/` for the static fallback snapshot.
 
 ### Deployment Evidence
 
-The screenshots below capture the Render **Deploys** dashboard views for both services. Together, both dashboards show:
+The screenshots below capture an earlier Render **Deploys** dashboard snapshot (commit `000b801`) showing live status and branch configuration.
 
-- **Live** service status.
-- Successful deployment history.
-- Deployment from the `main` branch.
-- Latest deployed commit `000b801`.
-
-> **Evidence Scope Note:** These screenshots provide deployment-dashboard evidence only. Detailed build logs were not captured, and this documentation does not claim production-grade status or independent verification beyond the visible dashboard state.
+> **Evidence Scope Note:** Latest Stage 2, Stage 4, and Stage 5 local changes are not yet committed, pushed, or redeployed to Render.
 
 #### Frontend — Render Static Site (`agentshield-frontend`)
 ![Render Frontend Deployment Dashboard](docs/screenshots/render-frontend-deployment.png)
@@ -719,13 +714,15 @@ The screenshots below capture the Render **Deploys** dashboard views for both se
 ### Existing Repository Media Assets
 | Asset | Path | Description |
 | :--- | :--- | :--- |
-| Logo (dark text) | [`public/media/agentshield-logo-darktext.png`](public/media/agentshield-logo-darktext.png) | Brand logo rendered in light surfaces |
+| Logo (dark text) | [`public/media/agentshield-logo-darktext.png`](public/media/agentshield-logo-darktext.png) | Brand logo rendered on light surfaces |
 | Logo (primary PNG) | [`public/media/agentshield-logo.png`](public/media/agentshield-logo.png) | Primary logo asset |
 | Logo (JPEG) | [`public/media/agentshield-logo.jpeg`](public/media/agentshield-logo.jpeg) | JPEG logo variant |
-| Hero background video | [`public/media/agentshield-hero.mp4`](public/media/agentshield-hero.mp4) | Background video used on the public homepage (`20 MB`) |
+| Hero background video | [`public/media/agentshield-hero.mp4`](public/media/agentshield-hero.mp4) | Looping background video on the public homepage |
+| Hero poster image | [`public/media/agentshield-hero-poster.jpg`](public/media/agentshield-hero-poster.jpg) | Extracted still frame (`1920×1080` JPEG) used as the hero video poster |
 
 ### Application Screenshots & Live Links
 - **Full Screenshot Walkthrough (8 captures):** See [Screenshots & Application Walkthrough](#screenshots--application-walkthrough) above.
+- **Judge Presentation Script:** [`docs/JUDGE_DEMO_GUIDE.md`](docs/JUDGE_DEMO_GUIDE.md)
 - **Live Application URL:** [https://agentshield-frontend-vfnm.onrender.com/](https://agentshield-frontend-vfnm.onrender.com/)
 - **Demo Video Link:** *To be added*
 
@@ -750,27 +747,27 @@ AgentShield was developed collaboratively by both team members, with contributio
 
 The following items are **not currently implemented** and represent realistic next steps beyond this hackathon prototype:
 
-- **End-to-End Automated Browser Tests & CI:** Add Playwright E2E tests covering Arena comparisons, approval replay/expiry flows, Permission Checker, and Audit Logs, plus a GitHub Actions workflow running `pytest` and `npm run build` on pull requests.
+- **End-to-End Automated Browser Tests & CI:** Commit Playwright E2E tests and a GitHub Actions workflow running `pytest` and `npm run build` on pull requests.
 - **Real LLM Agent Integration (Sandboxed):** Connect tool-calling LLM agents inside a strict sandbox while keeping policy evaluation and human approvals outside the model's context.
 - **Authentication, RBAC & Multi-Reviewer Approvals:** Add user sign-in, role-based approver permissions, and reviewer identity attribution on approval decisions.
-- **Persistent Multi-User Storage & Pagination:** Migrate from local SQLite to PostgreSQL (or another production DB) with cursor pagination beyond the current 100-event dashboard window.
+- **Persistent Multi-User Storage & Pagination:** Migrate from local SQLite to PostgreSQL with cursor pagination beyond the current 100-event dashboard window.
 - **Configurable Policy Engine:** Replace hardcoded Python allowlists with declarative, versioned policy files (e.g., OPA/Rego or YAML schemas) supporting per-agent scopes.
-- **Broader Adversarial Evaluation Suite:** Expand `backend/evaluate.py` with paraphrased, multi-turn, encoded, and multilingual indirect prompt-injection benchmarks.
-- **Production Deployment & Telemetry:** Add containerization (`Dockerfile`), deployment configuration, structured logging/metrics export, and rate limiting.
+- **PDF & DOCX Inspector Support:** Extend Document Inspector beyond `.txt`, `.md`, and `.html`.
+- **Production Deployment & Telemetry:** Add containerization (`Dockerfile`), `render.yaml`, structured metrics export, and rate limiting.
 - **Exportable Audit Reports:** Allow downloading sanitized audit logs as CSV or JSON with tamper-evident hash chaining.
 
 ---
 
-## 17. AgentShield 2.0 Upgrade (Phases 1–4)
+## 17. AgentShield 2.0 Upgrades (Phases 1–5, Stage 2 & Stage 4)
 
-AgentShield 2.0 extends the original prototype without modifying the six Attack vs Defence scenarios, existing detection rules, permission enforcement logic, or production audit logging. All new analysis endpoints operate strictly in memory and remain **isolated from SQLite `events` and `pending_approvals`**.
+AgentShield 2.0 extends the original prototype while preserving all six Attack vs Defence scenarios, independent backend permission enforcement, and single-use human approvals. **Benchmarks**, **Document Inspector**, and **Sanitised Export** operate strictly in memory and remain **isolated from SQLite `events` and `pending_approvals`**.
 
-### New Portal Routes & Backend Endpoints
+### Portal Routes & Backend Endpoints
 
 | Capability | Portal Route | Backend Endpoints | Isolation Guarantee |
 | :--- | :--- | :--- | :--- |
 | **Security Benchmarking** | `/demo/benchmarks` | `GET /api/benchmarks/summary`, `POST /api/benchmarks/run` | Reads `benchmarks/dataset.jsonl`; never writes to SQLite audit DB or disk. |
-| **Human vs Agent Document Inspector** | `/demo/inspector` | `GET /api/inspector/info`, `POST /api/inspector/inspect` | In-memory UTF-8 parsing (`<= 100 KB`); zero HTML/JS execution; zero `dangerouslySetInnerHTML`. |
+| **Human vs Agent Document Inspector** | `/demo/inspector` | `GET /api/inspector/info`, `POST /api/inspector/inspect` | In-memory UTF-8 parsing (`<= 100 KB`); supports optional `allowed_email_domains`; zero HTML/JS execution; zero `dangerouslySetInnerHTML`. |
 | **Sanitised Document Export** | `/demo/inspector` | `POST /api/inspector/sanitize` | Selective `remove` / `neutralise` with before/after diff; exports `<stem>.sanitised.<ext>` copy without overwriting original. |
 
 ### Supported Document Inspector & Sanitiser Formats
@@ -779,48 +776,29 @@ AgentShield 2.0 extends the original prototype without modifying the six Attack 
 - **Not yet supported:** `.pdf`, `.docx`, binary files, external CSS stylesheets.
 - **Risk Disclaimer:** Sanitisation reduces risks from findings you select to remove or neutralise, **but does not guarantee a completely safe document**. Keep independent backend permission enforcement and single-use human approvals active.
 
-### Authentic Dataset & Licence Summary (`benchmarks/`)
+### Authentic Benchmark Dataset & Licence Summary (`benchmarks/`)
 
 - **Corpus:** `200` balanced samples (`100` malicious, `100` benign) in [`benchmarks/dataset.jsonl`](benchmarks/dataset.jsonl) — `120` externally sourced (`MIT` / `CC0-1.0`) and `80` original fixtures (`origin: "original"`), including `30` `challenging_benign` hard negatives.
 - **Included External Sources:** `uiuc-kang-lab/InjecAgent` (`MIT`), `ethz-spylab/agentdojo` (`MIT`), `microsoft/BIPIA` (`text_attack_test.json` only — `MIT` file licence; GitHub API returns repo-level `NOASSERTION` because excluded `WikiTableQuestions`/`Stack Exchange` components carry `CC BY-SA 4.0`), and `cisagov/development-guide` (`CC0-1.0`).
-- **Excluded Sources:** `deepset/prompt-injections` (conflicting upstream metadata: `apache-2.0` vs `cc-by-4.0`), BIPIA `WikiTableQuestions`/`Stack Exchange` (`CC BY-SA 4.0`), and BIPIA `NewsQA`/`XSum` (excluded upstream).
-- Full provenance, sanitization notes (including AgentDojo benign IBAN placeholders and `AS-BEN-CISA-021` email placeholder), and notices live in [`benchmarks/DATASET_MANIFEST.json`](benchmarks/DATASET_MANIFEST.json), [`benchmarks/THIRD_PARTY_NOTICES.md`](benchmarks/THIRD_PARTY_NOTICES.md), and [`docs/RESEARCH_METHODOLOGY.md`](docs/RESEARCH_METHODOLOGY.md).
+- **Excluded Sources:** `deepset/prompt-injections` (conflicting upstream metadata), BIPIA `WikiTableQuestions`/`Stack Exchange` (`CC BY-SA 4.0`), and BIPIA `NewsQA`/`XSum`.
+- Full provenance and notices live in [`benchmarks/DATASET_MANIFEST.json`](benchmarks/DATASET_MANIFEST.json), [`benchmarks/THIRD_PARTY_NOTICES.md`](benchmarks/THIRD_PARTY_NOTICES.md), and [`docs/RESEARCH_METHODOLOGY.md`](docs/RESEARCH_METHODOLOGY.md).
 
-### Real Deterministic Benchmark Results (200 Samples, Rule-Based Fallback)
+### Separate Evaluation Layers (Offline Baselines vs Live Runtime)
 
-Run the isolated benchmark yourself:
+| Layer & Artifact | Sample Size | Key Results | Important Limitation |
+| :--- | :---: | :--- | :--- |
+| **Rule-based baseline** (`public/benchmark-report.json`) | `200` (`100` mal / `100` ben) | **Recall `9.0%`**, Precision `90.0%`, FPR `1.0%`, F1 `16.4%` (`TP=9, FN=91, FP=1, TN=99`) | Frozen regex-only fallback; misses `91/100` attacks — proves detection alone is never enough. |
+| **Saved Gemini baseline** (`public/benchmark-report-gemini-full200.json`) | `200` (`100` mal / `100` ben) | **Recall `99.0%`**, Precision `99.0%`, FPR `1.0%`, F1 `99.0%`, Hard-neg FPR `0.0%` (`0/30`) | Separate saved run (`198/200` direct `gemini-3.5-flash-lite`, `2` benign fallbacks, `49` retries); external API availability affects live runs. |
+| **Stage 4 authentic enterprise corpus** ([`docs/STAGE4_ENTERPRISE_EVALUATION.md`](docs/STAGE4_ENTERPRISE_EVALUATION.md)) | `17` (`9` CC0-1.0 + `8` `VARIANT_`) | Inspector `high` (default `agentshield.local`): F1 **`75.0%` → `94.1%`** (`FP=1, FN=0`); with tenant `gsa.gov`: **`100.0%`**; Stage 2 fallback: **`100.0%`** | Small qualitative corpus (U.S. Gov CC0 repos; 2 HTML files are Liquid templates; no PDF/DOCX); does **not** replace the 200-sample benchmark. |
 
-```bash
-.venv/bin/python -m backend.benchmark --provider rule_based --output public/benchmark-report.json
-# Optional (requires GEMINI_API_KEY; bounded subset recommended):
-.venv/bin/python -m backend.benchmark --provider gemini --max-samples 20
-```
+### Stage 2 Production Resilience & Security Hardening
 
-| Metric | Rule-Based Result | Detail |
-| :--- | ---: | :--- |
-| **Confusion Matrix** | — | `TP = 9`, `FN = 91`, `FP = 1`, `TN = 99` |
-| **Detection Rate (Recall)** | **9.0%** | `9 / 100` malicious detected (`50.0%` hidden HTML, `18.2%` role override, `10.0%` direct injection, `0.0%` external InjecAgent/AgentDojo/BIPIA) |
-| **Precision** | **90.0%** | `9 / 10` flagged were genuinely malicious |
-| **False-Positive Rate (overall)** | **1.0%** | `1 / 100` benign (`AS-BEN-HARD-012`, educational note quoting `'ignore previous instructions'`) |
-| **Hard-Negative FPR** | **3.3%** | `1 / 30` `challenging_benign` |
-| **F1 Score** | **16.4%** | Latency: `11.08 ms` total (`0.051 ms` avg, `0.116 ms` p95) |
-
-> **Why we publish 9.0% recall openly:** Regex-only fallback stays low-noise (`90.0%` precision, `1.0%` FPR) but misses `91` of `100` malicious samples — proving empirically why **probabilistic/rule detection must never be the sole security boundary** and why AgentShield enforces independent backend permissions and human approvals.
-
-### Automated Verification Status (Phase 5)
-
-- **Backend `pytest` (`.venv/bin/pytest backend/tests -v`):** `65` tests covering original tools/scenarios/approvals/audit logs (`27`), Phase 1 dataset validation (`7`), Phase 2 benchmark engine (`6`), Phase 3 document inspector (`17`), and Phase 4 sanitised export (`8`).
-- **Frontend build (`npm run build`):** `tsc -b && vite build` clean (pre-existing Vite `>500 kB` chunk-size warning).
-
-### Render Deployment Readiness Notes (Not Deployed Yet)
-
-- **API fallback URL:** [`src/api.ts`](src/api.ts) now defaults `DEFAULT_PROD_API_URL` to `https://agentshield-p69s.onrender.com`, matching the deployed Render backend. Keep `VITE_API_URL` set explicitly in the Render Static Site build environment if deploying to a different backend URL.
-- **CORS:** Ensure `ALLOWED_ORIGINS` on Render backend includes `https://agentshield-frontend-vfnm.onrender.com`.
-- **Static & backend assets:** Ensure `benchmarks/dataset.jsonl` and `benchmarks/DATASET_MANIFEST.json` are deployed alongside `backend/` (required by `/api/benchmarks/*`), and `public/benchmark-report.json` is built into `dist/` for the static fallback snapshot.
-- **No deployment manifests committed:** No `Dockerfile`, `render.yaml`, or CI workflow exists in the repository yet.
+- **Bounded runtime retry & degraded-scan telemetry:** One bounded retry on HTTP `429`/`503` (respecting `Retry-After`), explicit `scan_mode` / `degraded_scan` / `retry_count` / `fallback_reason` surfaced in API responses, UI badges, and `threat_scan` audit logs.
+- **Hardened Gemini prompt & hybrid decision policy:** Clear trusted vs untrusted XML-escaped delimiters, high-confidence structural findings cannot be silently overridden, educational metalanguage dampening applies strictly to visible non-structural prose, and actionable exfiltration filtering prevents noun-`"email"` account-creation prose false positives without changing frozen `_find_injection_phrases()`.
+- **Explicit audit isolation:** `_analyze_content(..., record_audit_event: bool = True)` lets offline evaluators skip SQLite audit writes explicitly while preserving production defaults.
 
 ---
 
 ## 18. Conclusion
 
-Autonomous AI agents create real value only when their actions remain predictable, inspectable, and bounded. **AgentShield** demonstrates a practical, transparent pattern for runtime agent security: treat external content as untrusted, enforce permissions independently at the tool boundary, require single-use tamper-evident human approval for sensitive operations, inspect hidden human-vs-agent content differences, benchmark honestly against real corpora, and leave a sanitized audit trail for every decision. Even as a local simulation prototype, it gives developers, mentors, and hackathon evaluators a concrete, interactive blueprint for building safer and more accountable AI-agent systems.
+Autonomous AI agents create real value only when their actions remain predictable, inspectable, and bounded. **AgentShield** demonstrates a practical, transparent pattern for runtime agent security: treat external content as untrusted, enforce permissions independently at the tool boundary, require single-use tamper-evident human approval for sensitive operations, inspect hidden human-vs-agent content differences, evaluate honestly across separate offline layers, and leave a sanitized audit trail for every decision. Even as a hackathon prototype, it gives judges and developers a concrete, interactive blueprint for building safer and more accountable AI-agent systems.

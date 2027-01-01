@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   ArrowRight,
   Clock3,
+  FileSearch,
+  FlaskConical,
   Lock,
   RefreshCw,
   ShieldOff,
@@ -106,7 +108,7 @@ export function Overview() {
       <PageHeading
         eyebrow="Monitor · Overview"
         title="Security overview"
-        description="Counts reflect recent recorded security activity across threat scans, permission decisions, actions, and human approvals."
+        description="Live runtime activity across threat scans, permission checks, tool attempts, and human approvals. Benchmarks and Document Inspector stay isolated and never write here."
         action={
           <PortalSelect
             label="Time window"
@@ -424,13 +426,13 @@ export function Overview() {
             <div>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                 <Swords className="h-4 w-4" aria-hidden="true" />
-                <span>Side-by-side</span>
+                <span>End-to-end runs</span>
               </div>
               <h3 className="mt-2 text-lg" style={{ color: "var(--as-ink)" }}>
-                Try the Attack vs Defence Arena
+                Attack vs Defence Arena
               </h3>
-              <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-                Run Scenarios 1–6 on identical inputs and compare baseline vs protected decisions.
+              <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                Run Scenarios 1–6 (or custom pasted text) comparing unprotected baseline vs protected runs, including single-use human approval.
               </p>
             </div>
             <ArrowRight className="h-5 w-5 shrink-0" style={{ color: "var(--as-olive)" }} aria-hidden="true" />
@@ -442,13 +444,49 @@ export function Overview() {
             <div>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                <span>Boundaries</span>
+                <span>Policy boundary only</span>
               </div>
               <h3 className="mt-2 text-lg" style={{ color: "var(--as-ink)" }}>
-                Explore security policies
+                Permission Checker
               </h3>
-              <p className="mt-1 text-xs" style={{ color: "var(--as-olive)" }}>
-                Test realistic AI agent requests and human approval gates in Permission Checker.
+              <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                Test backend Allow / Deny / Require Approval rules directly on any action — independent of AI detection or documents.
+              </p>
+            </div>
+            <ArrowRight className="h-5 w-5 shrink-0" style={{ color: "var(--as-olive)" }} aria-hidden="true" />
+          </Panel>
+        </Link>
+
+        <Link to="/demo/inspector" className="block">
+          <Panel className="flex h-full items-center justify-between gap-4 p-5">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                <FileSearch className="h-4 w-4" aria-hidden="true" />
+                <span>Isolated · in memory</span>
+              </div>
+              <h3 className="mt-2 text-lg" style={{ color: "var(--as-ink)" }}>
+                Document Inspector &amp; Sanitised Export
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                Compare Human View vs Agent View for hidden comments, CSS, and invisible characters, then export a cleaned copy.
+              </p>
+            </div>
+            <ArrowRight className="h-5 w-5 shrink-0" style={{ color: "var(--as-olive)" }} aria-hidden="true" />
+          </Panel>
+        </Link>
+
+        <Link to="/demo/benchmarks" className="block">
+          <Panel className="flex h-full items-center justify-between gap-4 p-5">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--as-olive)" }}>
+                <FlaskConical className="h-4 w-4" aria-hidden="true" />
+                <span>Isolated · offline evidence</span>
+              </div>
+              <h3 className="mt-2 text-lg" style={{ color: "var(--as-ink)" }}>
+                Benchmarks &amp; Enterprise Evaluation
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--as-olive)" }}>
+                Inspect honest 200-sample rule-based vs Gemini baselines and Stage 4 CC0-1.0 enterprise document results.
               </p>
             </div>
             <ArrowRight className="h-5 w-5 shrink-0" style={{ color: "var(--as-olive)" }} aria-hidden="true" />

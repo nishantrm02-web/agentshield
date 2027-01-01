@@ -15,6 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { useSearchParams } from "react-router-dom";
 import { API_URL } from "../api.ts";
 import { EASE_OUT } from "../components/MotionPrimitives.tsx";
 import { PageHeading, Panel } from "../components/PortalPrimitives.tsx";
@@ -82,7 +83,9 @@ function fileExtension(name: string): string {
 }
 
 export function DocumentInspector() {
+  const [searchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const autoLoadedSampleRef = useRef<string | null>(null);
   const [samples, setSamples] = useState<InspectorSample[]>([]);
   const [maxBytes, setMaxBytes] = useState<number>(DEFAULT_MAX_BYTES);
   const [supportedExts, setSupportedExts] = useState<string[]>(ALLOWED_EXTENSIONS);
@@ -168,6 +171,18 @@ export function DocumentInspector() {
       setBusy(false);
     }
   }, []);
+
+  useEffect(() => {
+    const requestedSampleId = searchParams.get("sample");
+    if (!requestedSampleId || samples.length === 0) return;
+    if (autoLoadedSampleRef.current === requestedSampleId) return;
+    const match = samples.find((sample) => sample.id === requestedSampleId);
+    if (!match) return;
+    autoLoadedSampleRef.current = requestedSampleId;
+    setFilename(match.filename);
+    setPasteContent(match.content);
+    void runInspection(match.filename, match.content);
+  }, [samples, searchParams, runInspection]);
 
   const toggleFindingSelected = (fid: string) => {
     setSanitizeReport(null);
