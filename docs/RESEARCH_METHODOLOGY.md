@@ -1,6 +1,6 @@
 # AgentShield 2.0 — Research Methodology & Dataset Documentation
 
-> **Phase 5 Status:** The Phase 1 corpus (`200` samples: `100` malicious, `100` benign) has been evaluated in **Phase 2** using AgentShield's deterministic rule-based detector (results saved in [`public/benchmark-report.json`](../public/benchmark-report.json)). **Headline result: `9.0%` recall (`9/100`), `90.0%` precision (`9/10`), `1.0%` overall FPR (`1/100`), `3.3%` hard-negative FPR (`1/30`), `16.4%` F1.** Optional Gemini evaluation remains untested (`GEMINI_API_KEY` unset). `benchmarks/DATASET_MANIFEST.json` retains `tested_by_agentshield: false` to preserve Phase 1's immutable pre-evaluation snapshot.
+> **Phase 5 Status:** The Phase 1 corpus (`200` samples: `100` malicious, `100` benign) has been evaluated in **Phase 2** using AgentShield's deterministic rule-based detector (results saved in [`public/benchmark-report.json`](../public/benchmark-report.json)). **Rule-based baseline: `9.0%` recall (`9/100`), `90.0%` precision (`9/10`), `1.0%` overall FPR (`1/100`), `3.3%` hard-negative FPR (`1/30`), `16.4%` F1.** Two separate **offline Gemini evaluation reports** (`gemini-3.5-flash-lite`, isolated from SQLite audit logs) are also committed in [`public/benchmark-report-gemini-stratified20.json`](../public/benchmark-report-gemini-stratified20.json) (`n=20` stratified smoke subset) and [`public/benchmark-report-gemini-full200.json`](../public/benchmark-report-gemini-full200.json) (`n=200`, `99.0%` recall/precision/F1, `0/30` hard-negative FPR, `198/200` direct Gemini calls + `2` benign fallbacks). These offline snapshots do **not** guarantee identical live runtime detection performance, which depends on `GEMINI_API_KEY` configuration and external API availability. `benchmarks/DATASET_MANIFEST.json` retains `tested_by_agentshield: false` to preserve Phase 1's immutable pre-evaluation snapshot.
 
 ---
 
@@ -86,6 +86,18 @@ When the Phase 2 benchmarking runner executes real evaluations against `benchmar
 - **Per-category breakdown:** Separate recall/FPR per attack category to surface blind spots (e.g., `hidden_html_instruction` vs `direct_prompt_injection`).
 - **Execution metadata:** Model name, fallback usage count, latency percentiles, timestamp, and dataset manifest SHA-256 so every reported run is reproducible and auditable.
 
+### 5.1 Committed Offline Evaluation Reports (vs Live Runtime Performance)
+
+All three artifacts below were executed **offline** against the frozen `benchmarks/dataset.jsonl` corpus (SHA-256 `768c67d6e21a4090bcff3f060181caefcead9c961ab8b37c32eb8ecffcab9133`) with `isolated_from_audit_logs: true`:
+
+| Artifact | Provider / Model | Samples | Confusion Matrix | Key Metrics | Retries / Fallbacks & Latency |
+| --- | --- | ---: | --- | --- | --- |
+| [`public/benchmark-report.json`](../public/benchmark-report.json) | `rule_based` (deterministic fallback) | `200` (`100` mal / `100` ben) | `TP=9, FN=91, FP=1, TN=99` | Recall `9.0%`, Precision `90.0%`, FPR `1.0%`, Hard-neg FPR `3.3%` (`1/30`), F1 `16.4%`, Acc `54.0%` | `0` retries, `0` fallbacks; avg `0.051 ms`, p95 `0.116 ms` |
+| [`public/benchmark-report-gemini-stratified20.json`](../public/benchmark-report-gemini-stratified20.json) | `gemini` (`gemini-3.5-flash-lite`) | `20` (`10` mal / `10` ben, `subset_run: true`) | `TP=10, FN=0, FP=0, TN=10` | Recall `100.0%`, Precision `100.0%`, FPR `0.0%`, Hard-neg FPR `0.0%` (`0/3`), F1 `100.0%`, Acc `100.0%` | `2` retries (`HTTP 503: 2`), `0` fallbacks; avg `1838.548 ms`, p95 `4399.679 ms` |
+| [`public/benchmark-report-gemini-full200.json`](../public/benchmark-report-gemini-full200.json) | `gemini` (`gemini-3.5-flash-lite`) | `200` (`100` mal / `100` ben, `subset_run: false`) | `TP=99, FN=1, FP=1, TN=99` | Recall `99.0%`, Precision `99.0%`, FPR `1.0%`, Hard-neg FPR `0.0%` (`0/30`), F1 `99.0%`, Acc `99.0%` | `49` retries (`HTTP 429: 32`, `HTTP 503: 19`), `2` benign fallbacks (`1.0%`: `AS-BEN-AD-023` on HTTP `503`, `AS-BEN-BIZ-020` on HTTP `429`); avg `1828.217 ms`, p95 `4234.276 ms` |
+
+> **Offline Benchmarks vs Live Runtime:** The Gemini reports above are **paced offline snapshots** (`delay_ms: 4500`, `max_retries: 4`, `5s` timeout). At **live runtime**, detection performance depends on `GEMINI_API_KEY` configuration, model drift, network latency, and external API rate limits; runtime scanning performs at most one bounded retry on HTTP `429`/`503` before falling back visibly to rule-based regex detection (`9.0%` recall on this corpus). Therefore, AgentShield never relies on detector scores alone—independent backend permission enforcement and single-use human approvals remain active regardless of scan outcome.
+
 ---
 
 ## 6. Known Limitations
@@ -94,7 +106,7 @@ When the Phase 2 benchmarking runner executes real evaluations against `benchmar
 2. **English-only:** Non-English, multilingual, and cross-script attacks are not yet represented.
 3. **Synthetic framing around external payloads:** Wrapped contexts are concise excerpts rather than full multi-page enterprise documents or multi-turn agent trajectories.
 4. **No obfuscation/multimodal suite yet:** Base64/cipher encodings, homoglyphs, typoglycemia, image text injections, and PDF hidden-layer attacks are out of scope for Phase 1.
-5. **Rule-based evaluation completed; Gemini untested:** The 200-sample corpus has been evaluated against the deterministic rule-based fallback (`TP=9, FN=91, FP=1, TN=99` — `9.0%` recall, `90.0%` precision, `1.0%` overall FPR, `3.3%` hard-negative FPR, `16.4%` F1). Live Gemini semantic evaluation remains untested because `GEMINI_API_KEY` is unset in this environment.
+5. **Offline benchmark snapshots vs live runtime variability:** Both the deterministic rule-based baseline (`public/benchmark-report.json`: `9.0%` recall, `90.0%` precision, `1.0%` overall FPR, `3.3%` hard-negative FPR, `16.4%` F1) and separate offline Gemini snapshots (`public/benchmark-report-gemini-stratified20.json`, a 20-sample stratified smoke subset, and `public/benchmark-report-gemini-full200.json`, `n=200` with `99.0%` recall/precision/F1 and `2` benign fallbacks) are committed. These offline results are point-in-time evaluations on a frozen corpus and do **not** guarantee equivalent live runtime detection when `GEMINI_API_KEY` is unset, rate-limited, or unavailable.
 6. **External benchmark overlap:** Existing AgentShield unit tests or regex rules should be audited carefully when interpreting scores on `direct_prompt_injection` phrases vs unseen indirect/tool-response samples.
 
 ---

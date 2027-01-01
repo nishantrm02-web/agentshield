@@ -365,7 +365,7 @@ agentshield/
 │   ├── main.py                     # FastAPI app, security policies, approvals, SQLite audit log
 │   ├── requirements.txt            # Python backend dependencies
 │   └── tests/
-│       └── test_tools.py           # 27 pytest tests (tools, Gemini mock, approvals, permissions)
+│       └── test_tools.py           # 29 pytest tests (tools, Gemini mock, approvals, permissions)
 ├── public/
 │   ├── checkpoint-evaluation.json  # Committed evaluation report snapshot
 │   └── media/
@@ -699,7 +699,7 @@ Both the frontend and backend services are deployed on **Render**. No deployment
 
 The screenshots below capture an earlier Render **Deploys** dashboard snapshot (commit `000b801`) showing live status and branch configuration.
 
-> **Evidence Scope Note:** Latest Stage 2, Stage 4, and Stage 5 local changes are not yet committed, pushed, or redeployed to Render.
+> **Evidence Scope Note:** Stage 2, Stage 4, and Stage 5 changes are now committed and pushed to `origin/main` in release [`76a0eff`](https://github.com/nishantrm02-web/agentshield/commit/76a0effcb5e00c22e7444fa3b7649bec1294889f). Render redeployment for `76a0eff` has **not** been independently verified in this documentation update; the screenshots below reflect the earlier `000b801` dashboard snapshot.
 
 #### Frontend — Render Static Site (`agentshield-frontend`)
 ![Render Frontend Deployment Dashboard](docs/screenshots/render-frontend-deployment.png)
